@@ -32,6 +32,9 @@
 #include "CCPACSDuct.h"
 #include "CCPACSFuselage.h"
 #include "CCPACSVessel.h"
+#include "CCPACSWing.h"
+#include "CCPACSRotor.h"
+#include "CTiglAttachedRotorBlade.h"
 #include "CNamedShape.h"
 #include "tiglcommonfunctions.h"
 
@@ -643,4 +646,21 @@ TEST_F(RotorcraftFuelTanks, fuselage_cut_by_duct)
 
     ASSERT_EQ(tiglConfigurationSetWithDuctCutouts(tiglHandle, TIGL_FALSE), TIGL_SUCCESS);
     EXPECT_DOUBLE_EQ(fuselage.GetVolume(), volume_clean);
+}
+
+TEST_F(RotorcraftFuelTanks, rotor_blade_not_cut_by_duct)
+{
+    auto& config = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& blade  = config.GetUIDManager().ResolveObject<tigl::CCPACSWing>("blade");
+    ASSERT_TRUE(blade.IsRotorBlade());
+
+    // The blade intersects the duct only in its local coordinate system
+    const double volume_clean = blade.GetVolume();
+    EXPECT_NEAR(volume_clean, 0.0404, 1e-4);
+
+    ASSERT_EQ(tiglConfigurationSetWithDuctCutouts(tiglHandle, TIGL_TRUE), TIGL_SUCCESS);
+    EXPECT_DOUBLE_EQ(blade.GetVolume(), volume_clean);
+    EXPECT_NEAR(config.GetRotor("rotor").GetRotorBlade(1).GetVolume(), volume_clean, 1e-6);
+
+    ASSERT_EQ(tiglConfigurationSetWithDuctCutouts(tiglHandle, TIGL_FALSE), TIGL_SUCCESS);
 }

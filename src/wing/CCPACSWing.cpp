@@ -138,11 +138,6 @@ CCPACSWing::CCPACSWing(CCPACSRotorBlades* parent, CTiglUIDManager* uidMgr)
     , buildFlaps(false)
     , wingHelper(*this, &CCPACSWing::SetWingHelper)
 {
-    // register invalidation in CCPACSDucts
-    if (configuration->HasDucts()) {
-        configuration->GetDucts()->RegisterInvalidationCallback([&]() { this->Invalidate(); });
-    }
-
     Cleanup();
 }
 
@@ -238,6 +233,14 @@ void CCPACSWing::SetParentUID(const boost::optional<std::string>& value)
 bool CCPACSWing::IsRotorBlade() const
 {
     return isRotorBlade;
+}
+
+bool CCPACSWing::HasDuctCutouts() const
+{
+    if (IsParent<CCPACSRotorBlades>()) {
+        return false;
+    }
+    return GetConfiguration().HasDucts();
 }
 
 // Returns the parent configuration
@@ -408,7 +411,7 @@ PNamedShape CCPACSWing::BuildLoft() const
     }
     else {
 
-        if (GetConfiguration().HasDucts()) {
+        if (HasDuctCutouts()) {
             return GetConfiguration().GetDucts()->LoftWithDuctCutouts(*wingCleanShape, GetUID());
         }
 
@@ -535,7 +538,7 @@ void CCPACSWing::BuildWingWithCutouts(PNamedShape& result) const
     }
 
     // cutout ducts
-    if (GetConfiguration().HasDucts()) {
+    if (HasDuctCutouts()) {
         result = GetConfiguration().GetDucts()->LoftWithDuctCutouts(result, GetUID());
     }
 }
