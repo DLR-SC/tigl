@@ -621,6 +621,9 @@ protected:
     void ReorderSections();
 
 private:
+    // Returns whether ducts cut this wing (false for rotor blades)
+    bool HasDuctCutouts() const;
+
     // Invalidates internal state
     void InvalidateImpl(const boost::optional<std::string>& source) const override;
 
