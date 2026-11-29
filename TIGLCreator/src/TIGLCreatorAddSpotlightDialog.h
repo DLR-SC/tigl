@@ -22,28 +22,41 @@
 #include <QDialog>
 #include <CTiglPoint.h>
 
-
-class QDoubleSpinBox;
+class TIGLCreatorDoubleSpinBox;
 
 class TIGLCreatorAddSpotlightDialog : public QDialog
 {
     Q_OBJECT
 
 public:
-    explicit TIGLCreatorAddSpotlightDialog(QWidget *parent = 0);
+    // Used when a new spotlight is added
+    explicit TIGLCreatorAddSpotlightDialog(QWidget* parent = nullptr);
+    // Used when the spotlight was already created before and is just updated
+    // The current spotlight's params are shown in the dialog
+    TIGLCreatorAddSpotlightDialog(double x, double y, double z,
+                                  double dirX, double dirY, double dirZ,
+                                  double concentration, QWidget* parent = nullptr);
 
     tigl::CTiglPoint getPosition() const;
     tigl::CTiglPoint getDirection() const;
     double getConcentration() const;
 
 private:
-    QDoubleSpinBox* position_x;
-    QDoubleSpinBox* position_y;
-    QDoubleSpinBox* position_z;
-    QDoubleSpinBox* dx;
-    QDoubleSpinBox* dy;
-    QDoubleSpinBox* dz;
-    QDoubleSpinBox* concentration;
+    TIGLCreatorAddSpotlightDialog(double x, double y, double z,
+                                  double dirX, double dirY, double dirZ,
+                                  double concentration,
+                                  const QString& title,
+                                  QWidget* parent);
+
+    void setupUI(const QString& title);
+    void setValues(double x, double y, double z, double dirX, double dirY, double dirZ, double conc);
+    TIGLCreatorDoubleSpinBox* position_x;
+    TIGLCreatorDoubleSpinBox* position_y;
+    TIGLCreatorDoubleSpinBox* position_z;
+    TIGLCreatorDoubleSpinBox* dx;
+    TIGLCreatorDoubleSpinBox* dy;
+    TIGLCreatorDoubleSpinBox* dz;
+    TIGLCreatorDoubleSpinBox* concentration;
 };
 
 #endif // TIGLCREATORADDSPOTLIGHTDIALOG_H
