@@ -71,6 +71,19 @@ public:
     TopoDS_Wire borderSimple(double xsiUpper, double xsiLower);
 
     /**
+     * @brief Simplified border of a leading edge device without any center point definition,
+     * i.e. a straight (possibly inclined) blunt trailing edge of the device.
+     *
+     * In contrast to borderSimple, the resulting wire encloses the region in front of the
+     * edge, i.e. towards the leading edge of the wing.
+     *
+     * @param xsiTEUpper Upper skin point of the edge, where xsi=1 is the device leading edge, and xsi=0 the device trailing edge
+     * @param xsiTELower Lower skin point of the edge, where xsi=1 is the device leading edge, and xsi=0 the device trailing edge
+     * @return
+     */
+    TopoDS_Wire borderSimpleLeadingEdgeDevice(double xsiTEUpper, double xsiTELower);
+
+    /**
      * @brief Computes a border that spans the whole wing, i.e. for canard style flaps
      * @return
      */
@@ -85,6 +98,8 @@ public:
 private:
     CControlSurfaceBorderBuilder();
     
+    TopoDS_Wire borderSimpleImpl(double xsiUpper, double xsiLower, double offset);
+
     /// Computes the points on the wing skin and their tangents
     TopoDS_Wire borderWithInnerShapeImpl(double rTEHeight, double xsiTail, double xsiTEUpper, double xsiTELower, double offset);
     void computeSkinPointsImpl(double xsi, gp_Pnt2d& pntUp, gp_Vec2d& tangentUp, gp_Pnt2d& pntLo, gp_Vec2d& tanLo);

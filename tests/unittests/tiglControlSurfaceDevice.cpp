@@ -443,3 +443,84 @@ TEST_F(TiglControlSurfaceDeviceSimple, bug_780_reference_segment)
     EXPECT_NEAR(min.Y(), 1.25, 1e-2);
     EXPECT_NEAR(max.Y(), 1.75, 1e-2);
 }
+
+TEST(TiglControlSurfaceDeviceLED, issue_1490_border_without_shape)
+{
+    // A leading edge device border without innerShape, leadingEdgeShape or airfoil
+    // (all optional in CPACS) describes a device with a straight, blunt trailing edge.
+    TixiDocumentHandle tixiHandle         = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string ledXPath(ledXPathPtr);
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (ledXPath + "/outerShape/innerBorder/innerShape").c_str()));
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (ledXPath + "/outerShape/outerBorder/innerShape").c_str()));
+    // make the trailing edge of the outer border inclined
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (ledXPath + "/outerShape/outerBorder/xsiTEUpper").c_str(),
+                                               0.12, "%g"));
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    EXPECT_EQ(tigl::CCPACSControlSurfaceBorderLeadingEdge::ShapeType::SIMPLE,
+              led.GetOuterShape().GetInnerBorder().GetShapeType());
+
+    PNamedShape ledShape;
+    ASSERT_NO_THROW(ledShape = led.GetFlapShape());
+    ASSERT_TRUE(ledShape != nullptr);
+    const double ledVolume = ShapeVolume(ledShape->Shape());
+    EXPECT_GT(ledVolume, 0.);
+    // the device lives at the front of the wing, not behind its trailing edge
+    EXPECT_LT(ledVolume, 0.1 * ShapeVolume(wing.GetLoft()->Shape()));
+
+    // the device must not extend behind its trailing edge
+    const gp_Vec upDir(0., 0., 1.);
+    const double xTEInner = led.GetOuterShape().GetInnerBorder().GetCoordinateSystem(upDir).getTe().X();
+    const double xTEOuter = led.GetOuterShape().GetOuterBorder().GetCoordinateSystem(upDir).getTe().X();
+    gp_Pnt minPnt, maxPnt;
+    GetMinMaxPoint(ledShape->Shape(), gp_Vec(1., 0., 0.), minPnt, maxPnt);
+    EXPECT_LE(maxPnt.X(), std::max(xTEInner, xTEOuter) + 1e-3);
+    EXPECT_GT(maxPnt.X(), std::max(xTEInner, xTEOuter) - 1e-2);
+
+    // the wing cut out of the device can be built, too
+    PNamedShape cutOut;
+    ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
+    ASSERT_TRUE(cutOut != nullptr);
+    EXPECT_GT(ShapeVolume(cutOut->Shape()), 0.);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST_F(TiglControlSurfaceDeviceSimple, ledTrailingEdgePosition)
+{
+    // The trailing edge of a leading edge device must be located at xsiTEUpper/xsiTELower of the parent.
+    // These values have to be converted into the coordinate system of the border, which spans from the
+    // leading edge of the wing to the trailing edge of the device.
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    const auto& innerBorder = led.GetOuterShape().GetInnerBorder();
+    const auto& outerBorder = led.GetOuterShape().GetOuterBorder();
+    ASSERT_TRUE(innerBorder.GetInnerShape_choice1().is_initialized());
+
+    EXPECT_NEAR(1., innerBorder.toBorderXsi(0.), 1e-12);
+    EXPECT_NEAR(0., innerBorder.toBorderXsi(innerBorder.getXsiTE()), 1e-12);
+    EXPECT_NEAR(0.5, innerBorder.toBorderXsi(0.5 * innerBorder.getXsiTE()), 1e-12);
+
+    const gp_Vec upDir(0., 0., 1.);
+    const double xTEInner = innerBorder.GetCoordinateSystem(upDir).getTe().X();
+    const double xTEOuter = outerBorder.GetCoordinateSystem(upDir).getTe().X();
+
+    gp_Pnt minPnt, maxPnt;
+    GetMinMaxPoint(led.GetFlapShape()->Shape(), gp_Vec(1., 0., 0.), minPnt, maxPnt);
+    EXPECT_NEAR(std::max(xTEInner, xTEOuter), maxPnt.X(), 1e-3);
+}

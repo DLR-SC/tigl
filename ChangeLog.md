@@ -36,6 +36,10 @@ Changes since last release
 
 - Fixes
 
+  - Fixes for leading edge devices ([#1490](https://github.com/DLR-SC/tigl/issues/1490)):
+    - Support leading edge device borders that define neither `innerShape`, `leadingEdgeShape` nor `airfoil` (all optional in CPACS). Such a device now gets a straight, blunt trailing edge instead of raising an error. If `xsiTEUpper` and `xsiTELower` differ, the trailing edge is inclined accordingly.
+    - Fix the position of the trailing edge of a leading edge device with `innerShape`: `xsiTEUpper`/`xsiTELower` (or `xsiTE`) are relative to the chord of the parent, but were used as if they were relative to the device. The device's trailing edge was therefore placed too far forward, e.g. at 0.9 × 0.1 = 0.09 instead of 0.1. **This changes the geometry of existing leading edge devices with `innerShape`** and of their wing cut-outs. The `xsiTE` of `innerShape` itself is still interpreted relative to the device, as before.
+    - Fix the wing cut-out of a leading edge device without `cutOutProfileControlPoints`: it removed the part of the wing behind the device's trailing edge instead of the part in front of it.
   - Fix mistakenly printed warning regarding too new CPACS dataset version. The CPACS version of a dataset is now compared with the CPACS schema version TiGL is built against instead of the TiGL version ([#1486](https://github.com/DLR-SC/tigl/issues/1486)).
   - Fix console bug under Linux: When opening TiGL, the console at first was spoiled with a warning and needed a fresh prompt for the user to enter commands [#1460](https://github.com/DLR-SC/tigl/issues/1460)
   - Fix an issue that the header of the docu did not show the TiGL logo anymore due to the switch to a newer doxygen version internally [#1444](https://github.com/DLR-SC/tigl/issues/1444)
