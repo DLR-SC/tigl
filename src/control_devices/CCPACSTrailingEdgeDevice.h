@@ -37,6 +37,22 @@ public:
 
     TIGL_EXPORT std::string GetShortName() const;
 
+    /**
+     * @brief Returns the inner point of the hinge line in global coordinates.
+     *
+     * The hinge line refers to the undeflected device, i.e. it does not depend
+     * on the current control parameter.
+     */
+    TIGL_EXPORT gp_Pnt GetInnerHingePoint() const;
+
+    /**
+     * @brief Returns the outer point of the hinge line in global coordinates.
+     *
+     * The hinge line refers to the undeflected device, i.e. it does not depend
+     * on the current control parameter.
+     */
+    TIGL_EXPORT gp_Pnt GetOuterHingePoint() const;
+
     // Returns the flap transformation based on the current control parameter
     TIGL_EXPORT gp_Trsf GetFlapTransform() const;
 

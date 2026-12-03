@@ -71,12 +71,19 @@ std::string CCPACSTrailingEdgeDevice::GetShortName() const
     }
 }
 
+gp_Pnt CCPACSTrailingEdgeDevice::GetInnerHingePoint() const
+{
+    return Wing().GetTransformation().getTransformationMatrix().Transform(m_hingePoints->inner);
+}
+
+gp_Pnt CCPACSTrailingEdgeDevice::GetOuterHingePoint() const
+{
+    return Wing().GetTransformation().getTransformationMatrix().Transform(m_hingePoints->outer);
+}
+
 gp_Trsf CCPACSTrailingEdgeDevice::GetFlapTransform() const
 {
-    auto wingTrafo       = Wing().GetTransformation().getTransformationMatrix();
-    gp_Pnt innerHingeOld = wingTrafo.Transform(m_hingePoints->inner);
-    gp_Pnt outerHingeOld = wingTrafo.Transform(m_hingePoints->outer);
-    return GetPath().GetSteps().GetTransformation(m_currentControlParam, innerHingeOld, outerHingeOld);
+    return GetPath().GetSteps().GetTransformation(m_currentControlParam, GetInnerHingePoint(), GetOuterHingePoint());
 }
 
 double CCPACSTrailingEdgeDevice::GetMinControlParameter() const
