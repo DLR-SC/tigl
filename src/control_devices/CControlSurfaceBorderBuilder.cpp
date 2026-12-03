@@ -125,6 +125,16 @@ TopoDS_Wire CControlSurfaceBorderBuilder::wholeWingBorder()
 
 TopoDS_Wire CControlSurfaceBorderBuilder::borderSimple(double xsiUpper, double xsiLower)
 {
+    return borderSimpleImpl(xsiUpper, xsiLower, 5.0);
+}
+
+TopoDS_Wire CControlSurfaceBorderBuilder::borderSimpleLeadingEdgeDevice(double xsiTEUpper, double xsiTELower)
+{
+    return borderSimpleImpl(xsiTEUpper, xsiTELower, -5.0);
+}
+
+TopoDS_Wire CControlSurfaceBorderBuilder::borderSimpleImpl(double xsiUpper, double xsiLower, double offset_factor)
+{
     // compute position of the leading and trailing edge in local coords
     gp_Pln plane   = _coords.getPlane();
     gp_Pnt2d _le2d = ProjectPointOnPlane(plane, _coords.getLe());
@@ -147,8 +157,7 @@ TopoDS_Wire CControlSurfaceBorderBuilder::borderSimple(double xsiUpper, double x
     }
 
     // compute some extra points with enough offset, to close the wire outside the wing
-    double offset_factor = 5.;
-    double ymax          = std::max(fabs(lp2d.Y()), fabs(up2d.Y())) * offset_factor;
+    double ymax          = std::max(fabs(lp2d.Y()), fabs(up2d.Y())) * fabs(offset_factor);
     double alphaUp       = (ymax - up2d.Y()) / upNorm2d.Y();
     double alphaLo       = (-ymax - lp2d.Y()) / loNorm2d.Y();
 
