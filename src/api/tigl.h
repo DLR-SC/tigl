@@ -1783,8 +1783,13 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceCount(TiglCPACSConfigurat
                                                              int * numControlSurfaces);
 
 /**
-* @brief ths function is deprecated and only works for trailing edge devices. Use the new function 'tiglGetTrailingEdgeDeviceUID' instead.
+* @brief Returns the UID of a control surface given its index in a component segment.
 *
+* The index runs over all control surfaces counted by tiglGetControlSurfaceCount: first the
+* trailing edge devices, then the leading edge devices, then the spoilers.
+*
+* This function is deprecated. Use tiglGetTrailingEdgeDeviceUID, tiglGetLeadingEdgeDeviceUID or
+* tiglGetSpoilerUID instead.
 *
 * @param[in]  cpacsHandle             Handle for the CPACS configuration
 * @param[in]  componentSegmentUID     UID of the componentSegment

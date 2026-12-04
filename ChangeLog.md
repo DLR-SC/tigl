@@ -66,6 +66,9 @@ Changes since last release
   - Fix the direction of a cross beam strut ([#1459](https://github.com/DLR-SC/tigl/pull/1459)): `angleX` is now measured from the +z-axis about the x-axis, as defined in CPACS and consistent with `referenceAngle` (previously from the −y-axis). This changes the strut orientation of existing CPACS files; without `angleX`, struts are now vertical.
   - Fix a crash in `tiglGetTrailingEdgeDeviceUID` and `tiglGetLeadingEdgeDeviceUID` when the component
     segment has control surfaces, but no trailing or leading edge devices. They now return `TIGL_INDEX_ERROR`.
+  - Fix `tiglGetControlSurfaceUID`: it accepted indices up to the number of all control surfaces, but only
+    looked up trailing edge devices, and failed with `TIGL_ERROR` for larger indices. The index now runs over
+    trailing edge devices, leading edge devices and spoilers, in this order, like `tiglGetControlSurfaceCount`.
 
 Version 3.5.0
 -------------

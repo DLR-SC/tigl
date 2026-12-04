@@ -2544,8 +2544,9 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceUID(TiglCPACSConfiguratio
                                                           int controlSurfaceIndex,
                                                           char ** controlSurfaceUID)
 {
-    LOG(WARNING) << "'tiglGetControlSurfaceUID' is deprecated and only works for trailing edge devices. Use the new function 'tiglGetTrailingEdgeDeviceUID' instead.";
-    
+    LOG(WARNING) << "'tiglGetControlSurfaceUID' is deprecated. Use 'tiglGetTrailingEdgeDeviceUID', "
+                    "'tiglGetLeadingEdgeDeviceUID' or 'tiglGetSpoilerUID' instead.";
+
     if (controlSurfaceIndex < 1 )
         return TIGL_INDEX_ERROR;
     if (componentSegmentUID == 0) {
@@ -2562,13 +2563,34 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceUID(TiglCPACSConfiguratio
         const auto& config = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(cpacsHandle);
         const auto& uidMgr = config.GetUIDManager();
         const auto& compSeg = uidMgr.ResolveObject<tigl::CCPACSWingComponentSegment>(componentSegmentUID);
-        if (!compSeg.GetControlSurfaces() || controlSurfaceIndex > (int)compSeg.GetControlSurfaces()->ControlSurfaceCount())
+        const auto& controlSurfaces = compSeg.GetControlSurfaces();
+        if (!controlSurfaces) {
             return TIGL_INDEX_ERROR;
+        }
 
-        
-        *controlSurfaceUID = const_cast<char*>(compSeg.GetControlSurfaces()->GetTrailingEdgeDevices() \
-                                               ->GetTrailingEdgeDevices().at(controlSurfaceIndex - 1) \
-                                               ->GetUID().c_str());
+        // same order as in tiglGetControlSurfaceCount: trailing edge devices, leading edge devices, spoilers
+        std::vector<const std::string*> uids;
+        if (controlSurfaces->GetTrailingEdgeDevices()) {
+            for (const auto& ted : controlSurfaces->GetTrailingEdgeDevices()->GetTrailingEdgeDevices()) {
+                uids.push_back(&ted->GetUID());
+            }
+        }
+        if (controlSurfaces->GetLeadingEdgeDevices()) {
+            for (const auto& led : controlSurfaces->GetLeadingEdgeDevices()->GetLeadingEdgeDevices()) {
+                uids.push_back(&led->GetUID());
+            }
+        }
+        if (controlSurfaces->GetSpoilers()) {
+            for (const auto& spoiler : controlSurfaces->GetSpoilers()->GetSpoilers()) {
+                uids.push_back(&spoiler->GetUID());
+            }
+        }
+
+        if (controlSurfaceIndex > static_cast<int>(uids.size())) {
+            return TIGL_INDEX_ERROR;
+        }
+
+        *controlSurfaceUID = const_cast<char*>(uids.at(controlSurfaceIndex - 1)->c_str());
         return TIGL_SUCCESS;
     }
     catch (tigl::CTiglError& ex) {
