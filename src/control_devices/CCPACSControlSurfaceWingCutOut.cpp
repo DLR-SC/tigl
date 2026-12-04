@@ -183,24 +183,9 @@ TopoDS_Wire CCPACSControlSurfaceWingCutOut::GetCutoutWire(CCPACSControlSurfaceWi
         GetCutoutCS(pos == CutoutPosition::InnerBorder, outerBorder, upDir));
     CControlSurfaceBorderBuilder builder(coords, wingCleanShape->Shape());
 
-    double xsiTEUpper;
-    double xsiTELower;
-
-    if (outerBorder->GetXsiTE_choice1().is_initialized()) {
-        xsiTEUpper = outerBorder->GetXsiTE_choice1()->GetXsi();
-        xsiTELower = outerBorder->GetXsiTE_choice1()->GetXsi();
-    }
-    else {
-        if (!outerBorder->GetXsiTEUpper_choice2().is_initialized() ||
-            !outerBorder->GetXsiTELower_choice2().is_initialized()) {
-            throw CTiglError("LED relative chordwise trailing edge xsiTE and/ or xsiTEUpper and xsiTELower not "
-                             "sepcified in CPACS file.");
-        }
-        xsiTEUpper = outerBorder->GetXsiTEUpper_choice2().value();
-        xsiTELower = outerBorder->GetXsiTELower_choice2().value();
-    }
-
-    // TODO: calculate xsis into coordinate system of the border
+    // convert the xsi values into the coordinate system of the border
+    double xsiTEUpper = outerBorder->toBorderXsi(outerBorder->getXsiTEUpper());
+    double xsiTELower = outerBorder->toBorderXsi(outerBorder->getXsiTELower());
 
     const auto& lePoints = GetCutOutProfileControlPoint();
     if (lePoints) {
@@ -213,7 +198,7 @@ TopoDS_Wire CCPACSControlSurfaceWingCutOut::GetCutoutWire(CCPACSControlSurfaceWi
         wire = builder.borderWithInnerShape(lePoint.GetRelHeight(), xsiNose, xsiTEUpper, xsiTELower);
     }
     else {
-        wire = builder.borderSimple(xsiTEUpper, xsiTELower);
+        wire = builder.borderSimpleLeadingEdgeDevice(xsiTEUpper, xsiTELower);
     }
 
     return wire;
