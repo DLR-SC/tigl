@@ -132,7 +132,8 @@ TEST_F(TiglControlSurfaceDevice, tiglGetControlSurfaceCount)
     ASSERT_EQ(TIGL_UID_ERROR, tiglGetControlSurfaceCount(tiglHandle, "rmplstlzchn", &numDevicesPtr));
     ASSERT_EQ(TIGL_NOT_FOUND, tiglGetControlSurfaceCount(-1, "D150_VAMP_W1_CompSeg1", &numDevicesPtr));
     ASSERT_EQ(TIGL_SUCCESS, tiglGetControlSurfaceCount(tiglHandle, "D150_VAMP_W1_CompSeg1", &numDevicesPtr));
-    ASSERT_EQ(numDevicesPtr, 6);
+    // 3 trailing edge devices, 3 leading edge devices and 5 spoilers
+    ASSERT_EQ(numDevicesPtr, 11);
 }
 
 TEST_F(TiglControlSurfaceDevice, tiglGetTrailingEdgeDeviceUID)

@@ -17,6 +17,7 @@
 
 #include <cassert>
 #include "CCPACSControlSurfaceBorderLeadingEdge.h"
+#include "CCPACSControlSurfaceBorderSpoiler.h"
 #include "CCPACSControlSurfaceBorderTrailingEdge.h"
 #include "CPACSLeadingEdgeShape.h"
 #include "CTiglError.h"
@@ -36,6 +37,16 @@ namespace generated
         //assert(parent != NULL);
         m_parent = parent;
         m_parentType = &typeid(CCPACSControlSurfaceBorderLeadingEdge);
+    }
+
+    CPACSLeadingEdgeShape::CPACSLeadingEdgeShape(CCPACSControlSurfaceBorderSpoiler* parent)
+        : m_relHeightLE(0)
+        , m_xsiUpperSkin(0)
+        , m_xsiLowerSkin(0)
+    {
+        //assert(parent != NULL);
+        m_parent = parent;
+        m_parentType = &typeid(CCPACSControlSurfaceBorderSpoiler);
     }
 
     CPACSLeadingEdgeShape::CPACSLeadingEdgeShape(CCPACSControlSurfaceBorderTrailingEdge* parent)
@@ -58,6 +69,9 @@ namespace generated
             if (IsParent<CCPACSControlSurfaceBorderLeadingEdge>()) {
                 return GetParent<CCPACSControlSurfaceBorderLeadingEdge>()->GetNextUIDParent();
             }
+            if (IsParent<CCPACSControlSurfaceBorderSpoiler>()) {
+                return GetParent<CCPACSControlSurfaceBorderSpoiler>()->GetNextUIDParent();
+            }
             if (IsParent<CCPACSControlSurfaceBorderTrailingEdge>()) {
                 return GetParent<CCPACSControlSurfaceBorderTrailingEdge>()->GetNextUIDParent();
             }
@@ -70,6 +84,9 @@ namespace generated
         if (m_parent) {
             if (IsParent<CCPACSControlSurfaceBorderLeadingEdge>()) {
                 return GetParent<CCPACSControlSurfaceBorderLeadingEdge>()->GetNextUIDParent();
+            }
+            if (IsParent<CCPACSControlSurfaceBorderSpoiler>()) {
+                return GetParent<CCPACSControlSurfaceBorderSpoiler>()->GetNextUIDParent();
             }
             if (IsParent<CCPACSControlSurfaceBorderTrailingEdge>()) {
                 return GetParent<CCPACSControlSurfaceBorderTrailingEdge>()->GetNextUIDParent();

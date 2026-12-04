@@ -18,10 +18,20 @@ Changes since last release
   - Added `GetInnerHingePoint()` and `GetOuterHingePoint()` to `CCPACSTrailingEdgeDevice` and
     `CCPACSLeadingEdgeDevice`, making the hinge line of control surfaces accessible from C++ and the
     Python bindings
+  - Support spoilers (`controlSurfaces/spoilers/spoiler`) ([#1494](https://github.com/DLR-SC/tigl/issues/1494)):
+    spoilers are built as a wedge below the upper skin, cut out of the wing, deflected along their
+    path like trailing edge devices, and available in the C API, the Python bindings and TiGLCreator.
+    - A missing `relHeightLE` defaults to 0.5, since CPACS defines no default.
+    - A `wingCutOut` of a spoiler is ignored with a warning; the spoiler itself is cut out of the wing.
+    - A `leadingEdgeShape` on a spoiler border is not supported and logs an error; `airfoil` borders are supported.
+    - Spoilers are not subtracted from the flaps behind them. If both overlap, the flap needs a `leadingEdgeShape`.
+    - `tiglGetControlSurfaceCount` now counts spoilers too. For the D150 test files, the count of
+      `D150_VAMP_W1_CompSeg1` changes from 6 to 11 (3 trailing edge devices, 3 leading edge devices, 5 spoilers).
 
 - New API functions
 
   - `tiglGetCPACSVersion`: Returns the CPACS version TiGL is built against ([#1486](https://github.com/DLR-SC/tigl/issues/1486))
+  - `tiglGetSpoilerUID`: Returns the UID of a spoiler given its index in a component segment ([#1494](https://github.com/DLR-SC/tigl/issues/1494))
 
 - TiGLCreator
 

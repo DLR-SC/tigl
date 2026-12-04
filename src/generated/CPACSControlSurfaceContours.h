@@ -30,6 +30,7 @@ namespace tigl
 class CTiglUIDManager;
 class CTiglUIDObject;
 class CCPACSControlSurfaceOuterShapeLeadingEdge;
+class CCPACSControlSurfaceOuterShapeSpoiler;
 class CCPACSControlSurfaceOuterShapeTrailingEdge;
 
 namespace generated
@@ -38,6 +39,7 @@ namespace generated
 
     // This class is used in:
     // CPACSControlSurfaceOuterShapeLeadingEdge
+    // CPACSControlSurfaceOuterShapeSpoiler
     // CPACSControlSurfaceOuterShapeTrailingEdge
 
     /// @brief Optional definition of the exact airfoil shape of the
@@ -48,6 +50,7 @@ namespace generated
     {
     public:
         TIGL_EXPORT CPACSControlSurfaceContours(CCPACSControlSurfaceOuterShapeLeadingEdge* parent, CTiglUIDManager* uidMgr);
+        TIGL_EXPORT CPACSControlSurfaceContours(CCPACSControlSurfaceOuterShapeSpoiler* parent, CTiglUIDManager* uidMgr);
         TIGL_EXPORT CPACSControlSurfaceContours(CCPACSControlSurfaceOuterShapeTrailingEdge* parent, CTiglUIDManager* uidMgr);
 
         TIGL_EXPORT virtual ~CPACSControlSurfaceContours();
@@ -61,7 +64,7 @@ namespace generated
         template<typename P>
         P* GetParent()
         {
-            static_assert(std::is_same<P, CCPACSControlSurfaceOuterShapeLeadingEdge>::value || std::is_same<P, CCPACSControlSurfaceOuterShapeTrailingEdge>::value, "template argument for P is not a parent class of CPACSControlSurfaceContours");
+            static_assert(std::is_same<P, CCPACSControlSurfaceOuterShapeLeadingEdge>::value || std::is_same<P, CCPACSControlSurfaceOuterShapeSpoiler>::value || std::is_same<P, CCPACSControlSurfaceOuterShapeTrailingEdge>::value, "template argument for P is not a parent class of CPACSControlSurfaceContours");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }
@@ -71,7 +74,7 @@ namespace generated
         template<typename P>
         const P* GetParent() const
         {
-            static_assert(std::is_same<P, CCPACSControlSurfaceOuterShapeLeadingEdge>::value || std::is_same<P, CCPACSControlSurfaceOuterShapeTrailingEdge>::value, "template argument for P is not a parent class of CPACSControlSurfaceContours");
+            static_assert(std::is_same<P, CCPACSControlSurfaceOuterShapeLeadingEdge>::value || std::is_same<P, CCPACSControlSurfaceOuterShapeSpoiler>::value || std::is_same<P, CCPACSControlSurfaceOuterShapeTrailingEdge>::value, "template argument for P is not a parent class of CPACSControlSurfaceContours");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }

@@ -45,6 +45,7 @@
 #include "generated/CPACSLeadingEdgeDevices.h"
 #include "CCPACSTrailingEdgeDevice.h"
 #include "CCPACSLeadingEdgeDevice.h"
+#include "CCPACSSpoiler.h"
 #include "CTiglExporterFactory.h"
 #include "CTiglLogging.h"
 #include "CCPACSFuselageSection.h"
@@ -2676,6 +2677,59 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetLeadingEdgeDeviceUID(TiglCPACSConfigura
     }
 }
 
+TIGL_COMMON_EXPORT TiglReturnCode tiglGetSpoilerUID(TiglCPACSConfigurationHandle cpacsHandle,
+                                                    const char * componentSegmentUID,
+                                                    int spoilerIndex,
+                                                    char ** spoilerUID)
+{
+    if (spoilerIndex < 1) {
+        return TIGL_INDEX_ERROR;
+    }
+
+    if (componentSegmentUID == 0) {
+        LOG(ERROR) << "Error: Null pointer argument for componentSegmentUID ";
+        LOG(ERROR) << "in function call to tiglGetSpoilerUID." << std::endl;
+        return TIGL_NULL_POINTER;
+    }
+
+    if (spoilerUID == 0) {
+        LOG(ERROR) << "Error: Null pointer argument for spoilerUID ";
+        LOG(ERROR) << "in function call to tiglGetSpoilerUID." << std::endl;
+        return TIGL_NULL_POINTER;
+    }
+
+    try {
+        const auto& config  = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(cpacsHandle);
+        const auto& uidMgr  = config.GetUIDManager();
+        const auto& compSeg = uidMgr.ResolveObject<tigl::CCPACSWingComponentSegment>(componentSegmentUID);
+
+        const auto& controlSurfaces = compSeg.GetControlSurfaces();
+        if (!controlSurfaces || !controlSurfaces->GetSpoilers()) {
+            return TIGL_INDEX_ERROR;
+        }
+
+        const auto& spoilers = controlSurfaces->GetSpoilers()->GetSpoilers();
+        if (spoilerIndex > static_cast<int>(spoilers.size())) {
+            return TIGL_INDEX_ERROR;
+        }
+
+        *spoilerUID = const_cast<char*>(spoilers.at(spoilerIndex - 1)->GetUID().c_str());
+        return TIGL_SUCCESS;
+    }
+    catch (tigl::CTiglError& ex) {
+        LOG(ERROR) << ex.what() << std::endl;
+        return ex.getCode();
+    }
+    catch (std::exception& ex) {
+        LOG(ERROR) << ex.what() << std::endl;
+        return TIGL_ERROR;
+    }
+    catch (...) {
+        LOG(ERROR) << "Caught an exception in tiglGetSpoilerUID!" << std::endl;
+        return TIGL_ERROR;
+    }
+}
+
 
 TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceType(TiglCPACSConfigurationHandle cpacsHandle,
                                                             const char * controlSurfaceUID,
@@ -2699,8 +2753,12 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceType(TiglCPACSConfigurati
             const auto& led = uidMgr.ResolveObject<tigl::CCPACSLeadingEdgeDevice>(controlSurfaceUID);
             *controlSurfaceType = led.GetType();
         }
+        else if (uidMgr.IsType<tigl::CCPACSSpoiler>(controlSurfaceUID)) {
+            const auto& spoiler = uidMgr.ResolveObject<tigl::CCPACSSpoiler>(controlSurfaceUID);
+            *controlSurfaceType = spoiler.GetType();
+        }
         else {
-            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading or trailing edge device." << std::endl;
+            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading edge device, trailing edge device or spoiler." << std::endl;
             return TIGL_ERROR;
         }
 
@@ -2744,8 +2802,13 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglControlSurfaceGetMinimumControlParameter(T
             *minDeflection = led.GetMinControlParameter();
 
         }
+        else if (uidMgr.IsType<tigl::CCPACSSpoiler>(controlSurfaceUID)) {
+            const auto& spoiler = uidMgr.ResolveObject<tigl::CCPACSSpoiler>(controlSurfaceUID);
+            *minDeflection = spoiler.GetMinControlParameter();
+
+        }
         else {
-            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading or trailing edge device." << std::endl;
+            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading edge device, trailing edge device or spoiler." << std::endl;
             return TIGL_ERROR;
         }
 
@@ -2796,8 +2859,12 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglControlSurfaceGetMaximumControlParameter(T
             const auto& led = uidMgr.ResolveObject<tigl::CCPACSLeadingEdgeDevice>(controlSurfaceUID);
             *maxDeflection = led.GetMaxControlParameter();
         }
+        else if (uidMgr.IsType<tigl::CCPACSSpoiler>(controlSurfaceUID)) {
+            const auto& spoiler = uidMgr.ResolveObject<tigl::CCPACSSpoiler>(controlSurfaceUID);
+            *maxDeflection = spoiler.GetMaxControlParameter();
+        }
         else {
-            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading or trailing edge device." << std::endl;
+            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading edge device, trailing edge device or spoiler." << std::endl;
             return TIGL_ERROR;
         }
 
@@ -2848,8 +2915,12 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglControlSurfaceGetControlParameter(TiglCPAC
             const auto& led = uidMgr.ResolveObject<tigl::CCPACSLeadingEdgeDevice>(controlSurfaceUID);
             *deflection = led.GetControlParameter();
         }
+        else if (uidMgr.IsType<tigl::CCPACSSpoiler>(controlSurfaceUID)) {
+            const auto& spoiler = uidMgr.ResolveObject<tigl::CCPACSSpoiler>(controlSurfaceUID);
+            *deflection = spoiler.GetControlParameter();
+        }
         else {
-            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading or trailing edge device." << std::endl;
+            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading edge device, trailing edge device or spoiler." << std::endl;
             return TIGL_ERROR;
         }
 
@@ -2900,8 +2971,12 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglControlSurfaceSetControlParameter(TiglCPAC
             auto& led = uidMgr.ResolveObject<tigl::CCPACSLeadingEdgeDevice>(controlSurfaceUID);
             led.SetControlParameter(deflection);
         }
+        else if (uidMgr.IsType<tigl::CCPACSSpoiler>(controlSurfaceUID)) {
+            auto& spoiler = uidMgr.ResolveObject<tigl::CCPACSSpoiler>(controlSurfaceUID);
+            spoiler.SetControlParameter(deflection);
+        }
         else {
-            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading or trailing edge device." << std::endl;
+            LOG(ERROR) << "Error: UID '" << controlSurfaceUID << "' is not a leading edge device, trailing edge device or spoiler." << std::endl;
             return TIGL_ERROR;
         }
 

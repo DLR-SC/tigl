@@ -35,12 +35,14 @@ namespace tigl
 class CTiglUIDManager;
 class CTiglUIDObject;
 class CCPACSLeadingEdgeDevice;
+class CCPACSSpoiler;
 class CCPACSTrailingEdgeDevice;
 
 namespace generated
 {
     // This class is used in:
     // CPACSLeadingEdgeDevice
+    // CPACSSpoiler
     // CPACSTrailingEdgeDevice
 
     /// @brief Cut out of the parents structure due to a control
@@ -61,6 +63,7 @@ namespace generated
     {
     public:
         TIGL_EXPORT CPACSControlSurfaceWingCutOut(CCPACSLeadingEdgeDevice* parent, CTiglUIDManager* uidMgr);
+        TIGL_EXPORT CPACSControlSurfaceWingCutOut(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr);
         TIGL_EXPORT CPACSControlSurfaceWingCutOut(CCPACSTrailingEdgeDevice* parent, CTiglUIDManager* uidMgr);
 
         TIGL_EXPORT virtual ~CPACSControlSurfaceWingCutOut();
@@ -74,7 +77,7 @@ namespace generated
         template<typename P>
         P* GetParent()
         {
-            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceWingCutOut");
+            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSSpoiler>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceWingCutOut");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }
@@ -84,7 +87,7 @@ namespace generated
         template<typename P>
         const P* GetParent() const
         {
-            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceWingCutOut");
+            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSSpoiler>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceWingCutOut");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }

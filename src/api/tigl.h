@@ -1765,6 +1765,7 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglWingGetMAC(TiglCPACSConfigurationHandle cp
 /**
 * @brief Returns the number of control surfaces belonging to a component segment.
 *
+* Trailing edge devices, leading edge devices and spoilers are counted.
 *
 * @param[in]  cpacsHandle             Handle for the CPACS configuration
 * @param[in]  componentSegmentUID     UID of the componentSegment
@@ -1846,6 +1847,28 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetLeadingEdgeDeviceUID(TiglCPACSConfigura
                                                           const char * componentSegmentUID,
                                                           int LeadingEdgeDeviceIndex,
                                                           char ** LeadingEdgeDeviceUID);
+
+/**
+* @brief Returns the UID of a spoiler given its index in a component segment.
+*
+*
+* @param[in]  cpacsHandle             Handle for the CPACS configuration
+* @param[in]  componentSegmentUID     UID of the componentSegment
+* @param[in]  spoilerIndex            Index of the spoiler, starting at 1
+* @param[out] spoilerUID              UID of the spoiler
+*
+* @return
+*   - TIGL_SUCCESS if no error occurred
+*   - TIGL_NOT_FOUND if no configuration was found for the given handle
+*   - TIGL_UID_ERROR if the component segment does not exist
+*   - TIGL_NULL_POINTER if either the componentSegmentUID or spoilerUID are NULL pointers
+*   - TIGL_INDEX_ERROR if the spoiler index is invalid, or the component segment has no spoilers
+*   - TIGL_ERROR if some other error occurred
+*/
+TIGL_COMMON_EXPORT TiglReturnCode tiglGetSpoilerUID(TiglCPACSConfigurationHandle cpacsHandle,
+                                                    const char * componentSegmentUID,
+                                                    int spoilerIndex,
+                                                    char ** spoilerUID);
 
 /**
 * @brief Returns the type of a control surface given its UID.

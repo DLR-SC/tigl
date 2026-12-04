@@ -19,6 +19,7 @@
 
 #include "CCPACSControlSurfaceBorderTrailingEdge.h"
 #include "CCPACSControlSurfaceBorderLeadingEdge.h"
+#include "CCPACSControlSurfaceBorderSpoiler.h"
 
 namespace tigl
 {
@@ -28,6 +29,11 @@ CCPACSXsiIsoLine::CCPACSXsiIsoLine(CCPACSControlSurfaceBorderTrailingEdge* paren
 }
 
 CCPACSXsiIsoLine::CCPACSXsiIsoLine(CCPACSControlSurfaceBorderLeadingEdge* parent, CTiglUIDManager* uidMgr)
+    : generated::CPACSXsiIsoLine(parent, uidMgr)
+{
+}
+
+CCPACSXsiIsoLine::CCPACSXsiIsoLine(CCPACSControlSurfaceBorderSpoiler* parent, CTiglUIDManager* uidMgr)
     : generated::CPACSXsiIsoLine(parent, uidMgr)
 {
 }

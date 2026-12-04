@@ -22,6 +22,7 @@
 #include "CCPACSControlSurfaceOuterShapeLeadingEdge.h"
 #include "CCPACSTrailingEdgeDevice.h"
 #include "CCPACSLeadingEdgeDevice.h"
+#include "CCPACSSpoiler.h"
 #include "CTiglAbstractGeometricComponent.h"
 #include "CNamedShape.h"
 #include "Debugging.h"
@@ -43,7 +44,10 @@ CTiglAbstractGeometricComponent const* CCPACSControlSurfaceWingCutOut::GetParent
     if (IsParent<CCPACSLeadingEdgeDevice>()) {
         return GetParent<CCPACSLeadingEdgeDevice>();
     }
-    throw CTiglError("Unexpected error in CCPACSControlSurfaceWingCutOut::GetParentComponent: The registered parent is not a CCPACSLeadingEdgeDevice or a CCPACSTrailingEdgeDevice. Other parent components are currently not supported.");
+    if (IsParent<CCPACSSpoiler>()) {
+        return GetParent<CCPACSSpoiler>();
+    }
+    throw CTiglError("Unexpected error in CCPACSControlSurfaceWingCutOut::GetParentComponent: The registered parent is not a CCPACSLeadingEdgeDevice, CCPACSTrailingEdgeDevice or CCPACSSpoiler.");
 }
 
 CCPACSControlSurfaceWingCutOut::CCPACSControlSurfaceWingCutOut(CCPACSTrailingEdgeDevice* parent,
@@ -53,6 +57,11 @@ CCPACSControlSurfaceWingCutOut::CCPACSControlSurfaceWingCutOut(CCPACSTrailingEdg
 }
 
 CCPACSControlSurfaceWingCutOut::CCPACSControlSurfaceWingCutOut(CCPACSLeadingEdgeDevice* parent, CTiglUIDManager* uidMgr)
+    : generated::CPACSControlSurfaceWingCutOut(parent, uidMgr)
+{
+}
+
+CCPACSControlSurfaceWingCutOut::CCPACSControlSurfaceWingCutOut(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr)
     : generated::CPACSControlSurfaceWingCutOut(parent, uidMgr)
 {
 }
@@ -265,6 +274,9 @@ const CCPACSWingComponentSegment& ComponentSegment(const CCPACSControlSurfaceWin
     }
     if (self.IsParent<CCPACSLeadingEdgeDevice>()) {
         return ComponentSegment(*self.GetParent<CCPACSLeadingEdgeDevice>());
+    }
+    if (self.IsParent<CCPACSSpoiler>()) {
+        return ComponentSegment(*self.GetParent<CCPACSSpoiler>());
     }
 
     throw CTiglError("Missing parent Pointer");
