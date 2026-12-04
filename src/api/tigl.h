@@ -1818,7 +1818,7 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceUID(TiglCPACSConfiguratio
 *   - TIGL_NOT_FOUND if no configuration was found for the given handle
 *   - TIGL_UID_ERROR if the component segment does not exist
 *   - TIGL_NULL_POINTER if either the componentSegmentUID or TrailingEdgeDeviceUID are NULL pointers
-*   - TIGL_INDEX_ERROR if the trailing edge device index is invalid
+*   - TIGL_INDEX_ERROR if the trailing edge device index is invalid, or the component segment has no trailing edge devices
 *   - TIGL_ERROR if some other error occurred
 */
 TIGL_COMMON_EXPORT TiglReturnCode tiglGetTrailingEdgeDeviceUID(TiglCPACSConfigurationHandle cpacsHandle,
@@ -1840,7 +1840,7 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetTrailingEdgeDeviceUID(TiglCPACSConfigur
 *   - TIGL_NOT_FOUND if no configuration was found for the given handle
 *   - TIGL_UID_ERROR if the component segment does not exist
 *   - TIGL_NULL_POINTER if either the componentSegmentUID or LeadingEdgeDeviceUID are NULL pointers
-*   - TIGL_INDEX_ERROR if the leading edge device index is invalid
+*   - TIGL_INDEX_ERROR if the leading edge device index is invalid, or the component segment has no leading edge devices
 *   - TIGL_ERROR if some other error occurred
 */
 TIGL_COMMON_EXPORT TiglReturnCode tiglGetLeadingEdgeDeviceUID(TiglCPACSConfigurationHandle cpacsHandle,

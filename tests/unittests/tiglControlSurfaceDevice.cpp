@@ -172,6 +172,30 @@ TEST_F(TiglControlSurfaceDevice, tiglGetLeadingEdgeDeviceUID)
     ASSERT_STREQ(uid3, "D150_VAMP_W1_CompSeg1_outerLED2");
 }
 
+TEST_F(TiglControlSurfaceDevice, tiglGetLeadingEdgeDeviceUID_noLeadingEdgeDevices)
+{
+    // D150_VAMP_HL1_CompSeg1 has control surfaces, but no leadingEdgeDevices element
+    char* uid = nullptr;
+    ASSERT_EQ(TIGL_INDEX_ERROR, tiglGetLeadingEdgeDeviceUID(tiglHandle, "D150_VAMP_HL1_CompSeg1", 1, &uid));
+}
+
+TEST(TiglControlSurfaceDeviceMissing, tiglGetTrailingEdgeDeviceUID_noTrailingEdgeDevices)
+{
+    // remove the trailingEdgeDevices element, but keep the other control surfaces
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/CPACS_30_aircraft_flaps.xml", &tixiHandle));
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, "/cpacs/vehicles/aircraft/model/wings/wing[1]/componentSegments/"
+                                                     "componentSegment[1]/controlSurfaces/trailingEdgeDevices"));
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "D150_VAMP", &tiglHandle));
+
+    char* uid = nullptr;
+    EXPECT_EQ(TIGL_INDEX_ERROR, tiglGetTrailingEdgeDeviceUID(tiglHandle, "D150_VAMP_W1_CompSeg1", 1, &uid));
+
+    tiglCloseCPACSConfiguration(tiglHandle);
+    tixiCloseDocument(tixiHandle);
+}
+
 TEST_F(TiglControlSurfaceDevice, tiglGetControlSurfaceType)
 {
     TiglControlSurfaceType type1, type2, type3, type4, type5, type6;

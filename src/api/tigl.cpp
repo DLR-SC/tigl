@@ -2609,7 +2609,9 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetTrailingEdgeDeviceUID(TiglCPACSConfigur
         const auto& config = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(cpacsHandle);
         const auto& uidMgr = config.GetUIDManager();
         const auto& compSeg = uidMgr.ResolveObject<tigl::CCPACSWingComponentSegment>(componentSegmentUID);
-        if (!compSeg.GetControlSurfaces() || TrailingEdgeDeviceIndex > (int)compSeg.GetControlSurfaces()->GetTrailingEdgeDevices()->GetTrailingEdgeDevices().size())
+        const auto& controlSurfaces = compSeg.GetControlSurfaces();
+        if (!controlSurfaces || !controlSurfaces->GetTrailingEdgeDevices() ||
+            TrailingEdgeDeviceIndex > (int)controlSurfaces->GetTrailingEdgeDevices()->GetTrailingEdgeDevices().size())
             return TIGL_INDEX_ERROR;
 
         *TrailingEdgeDeviceUID = const_cast<char*>(compSeg.GetControlSurfaces()->GetTrailingEdgeDevices() \
@@ -2655,7 +2657,9 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetLeadingEdgeDeviceUID(TiglCPACSConfigura
         const auto& config = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(cpacsHandle);
         const auto& uidMgr = config.GetUIDManager();
         const auto& compSeg = uidMgr.ResolveObject<tigl::CCPACSWingComponentSegment>(componentSegmentUID);
-        if (!compSeg.GetControlSurfaces() || LeadingEdgeDeviceIndex > (int)compSeg.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevices().size())
+        const auto& controlSurfaces = compSeg.GetControlSurfaces();
+        if (!controlSurfaces || !controlSurfaces->GetLeadingEdgeDevices() ||
+            LeadingEdgeDeviceIndex > (int)controlSurfaces->GetLeadingEdgeDevices()->GetLeadingEdgeDevices().size())
             return TIGL_INDEX_ERROR;
 
         *LeadingEdgeDeviceUID = const_cast<char*>(compSeg.GetControlSurfaces()->GetLeadingEdgeDevices() \

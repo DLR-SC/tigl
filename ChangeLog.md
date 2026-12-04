@@ -64,6 +64,8 @@ Changes since last release
   - Fix the thickness scaling of a control surface contour (`contourReferenceType`): `scalZ` is a
     fraction of the chord of the border, not a length in metres.
   - Fix the direction of a cross beam strut ([#1459](https://github.com/DLR-SC/tigl/pull/1459)): `angleX` is now measured from the +z-axis about the x-axis, as defined in CPACS and consistent with `referenceAngle` (previously from the −y-axis). This changes the strut orientation of existing CPACS files; without `angleX`, struts are now vertical.
+  - Fix a crash in `tiglGetTrailingEdgeDeviceUID` and `tiglGetLeadingEdgeDeviceUID` when the component
+    segment has control surfaces, but no trailing or leading edge devices. They now return `TIGL_INDEX_ERROR`.
 
 Version 3.5.0
 -------------
