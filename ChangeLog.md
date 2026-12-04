@@ -69,6 +69,12 @@ Changes since last release
   - Fix `tiglGetControlSurfaceUID`: it accepted indices up to the number of all control surfaces, but only
     looked up trailing edge devices, and failed with `TIGL_ERROR` for larger indices. The index now runs over
     trailing edge devices, leading edge devices and spoilers, in this order, like `tiglGetControlSurfaceCount`.
+  - Fix generated getters hidden in the internal Python bindings: SWIG renamed helper getters like `getXsiLE()`
+    and generated getters like `GetXsiLE()` both to `get_xsi_le`, so the generated one was unreachable. The
+    helpers keep their names; the generated getters of the control surface borders are now available as
+    `get_eta_le_iso_line()`, `get_eta_te_iso_line()`, `get_xsi_le_iso_line()` and `get_xsi_te_iso_line()`, and
+    `CCPACSTransformation.GetRotation()`/`GetScaling()` as `get_rotation_point()`/`get_scaling_point()`. The outer
+    shapes of trailing and leading edge devices are now wrapped as well, so that their borders are reachable.
 
 Version 3.5.0
 -------------

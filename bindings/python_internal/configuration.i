@@ -82,6 +82,8 @@
 #include "CCPACSPressureBulkheadAssemblyPosition.h"
 #include "generated/CPACSControlSurfaceOuterShapeTrailingEdge.h"
 #include "generated/CPACSControlSurfaceOuterShapeLeadingEdge.h"
+#include "CCPACSControlSurfaceOuterShapeTrailingEdge.h"
+#include "CCPACSControlSurfaceOuterShapeLeadingEdge.h"
 #include "generated/CPACSControlSurfaceOuterShapeSpoiler.h"
 #include "CCPACSControlSurfaceOuterShapeSpoiler.h"
 #include "generated/CPACSControlSurfaceBorderSpoiler.h"
@@ -181,6 +183,20 @@
 
 // rename file methods to python pep8 style
 %rename("%(undercase)s", %$isfunction) "";
+
+// The control surface borders have helper getters like getXsiLE() (returning a double) next to
+// the generated getters like GetXsiLE() (returning the CPACS iso line). Both would be renamed to
+// get_xsi_le, which hides the generated getter. Keep get_xsi_le for the helper and expose the
+// generated getter as get_xsi_le_iso_line.
+%rename(get_eta_le_iso_line) tigl::generated::CPACSControlSurfaceBorderTrailingEdge::GetEtaLE;
+%rename(get_eta_te_iso_line) tigl::generated::CPACSControlSurfaceBorderTrailingEdge::GetEtaTE;
+%rename(get_xsi_le_iso_line) tigl::generated::CPACSControlSurfaceBorderTrailingEdge::GetXsiLE;
+%rename(get_eta_le_iso_line) tigl::generated::CPACSControlSurfaceBorderLeadingEdge::GetEtaLE;
+%rename(get_eta_te_iso_line) tigl::generated::CPACSControlSurfaceBorderLeadingEdge::GetEtaTE;
+%rename(get_eta_le_iso_line) tigl::generated::CPACSControlSurfaceBorderSpoiler::GetEtaLE;
+%rename(get_eta_te_iso_line) tigl::generated::CPACSControlSurfaceBorderSpoiler::GetEtaTE;
+%rename(get_xsi_le_iso_line) tigl::generated::CPACSControlSurfaceBorderSpoiler::GetXsiLE;
+%rename(get_xsi_te_iso_line) tigl::generated::CPACSControlSurfaceBorderSpoiler::GetXsiTE;
 
 // wrap optional classes
 %boost_optional(tigl::CCPACSWingCSStructure)
@@ -381,6 +397,8 @@ namespace tigl
 %include "CCPACSControlSurfaceBorderSpoiler.h"
 %include "generated/CPACSControlSurfaceOuterShapeTrailingEdge.h"
 %include "generated/CPACSControlSurfaceOuterShapeLeadingEdge.h"
+%include "CCPACSControlSurfaceOuterShapeTrailingEdge.h"
+%include "CCPACSControlSurfaceOuterShapeLeadingEdge.h"
 %include "generated/CPACSControlSurfaceOuterShapeSpoiler.h"
 %include "CCPACSControlSurfaceOuterShapeSpoiler.h"
 %include "generated/CPACSControlSurfacePath.h"
