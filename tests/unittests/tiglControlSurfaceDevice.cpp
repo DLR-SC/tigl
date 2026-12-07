@@ -470,8 +470,12 @@ TEST(TiglControlSurfaceDeviceLED, issue_1490_border_without_shape)
     auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
     auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
 
-    EXPECT_EQ(tigl::CCPACSControlSurfaceBorderLeadingEdge::ShapeType::SIMPLE,
-              led.GetOuterShape().GetInnerBorder().GetShapeType());
+    // neither border defines a shape
+    for (const auto* border : {&led.GetOuterShape().GetInnerBorder(), &led.GetOuterShape().GetOuterBorder()}) {
+        EXPECT_FALSE(border->GetInnerShape_choice1().is_initialized());
+        EXPECT_FALSE(border->GetLeadingEdgeShape_choice2().is_initialized());
+        EXPECT_FALSE(border->GetAirfoil_choice3().is_initialized());
+    }
 
     PNamedShape ledShape;
     ASSERT_NO_THROW(ledShape = led.GetFlapShape());
