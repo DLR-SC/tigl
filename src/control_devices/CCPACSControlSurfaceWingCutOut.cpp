@@ -183,6 +183,11 @@ TopoDS_Wire CCPACSControlSurfaceWingCutOut::GetCutoutWire(CCPACSControlSurfaceWi
         GetCutoutCS(pos == CutoutPosition::InnerBorder, outerBorder, upDir));
     CControlSurfaceBorderBuilder builder(coords, wingCleanShape->Shape());
 
+    // the device covers the whole chord, as in CCPACSControlSurfaceBorderLeadingEdge::GetWire
+    if (outerBorder->getXsiTE() > 1 - 1e-3) {
+        return builder.wholeWingBorder();
+    }
+
     // convert the xsi values into the coordinate system of the border
     double xsiTEUpper = outerBorder->toBorderXsi(outerBorder->getXsiTEUpper());
     double xsiTELower = outerBorder->toBorderXsi(outerBorder->getXsiTELower());

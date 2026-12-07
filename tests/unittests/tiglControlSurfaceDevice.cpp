@@ -38,6 +38,8 @@
 #include "tiglcommonfunctions.h"
 #include <BRepGProp.hxx>
 #include <GProp_GProps.hxx>
+#include <BRepAlgoAPI_Common.hxx>
+#include <BRepCheck_Analyzer.hxx>
 
 using namespace std;
 
@@ -547,6 +549,46 @@ TEST(TiglControlSurfaceDeviceLED, ledBorderWithZeroXsiTE)
     EXPECT_THROW(led.GetOuterShape().GetInnerBorder().toBorderXsi(0.), tigl::CTiglError);
     EXPECT_THROW(led.GetOuterShape().GetInnerBorder().GetCoordinateSystem(gp_Vec(0., 0., 1.)), tigl::CTiglError);
     EXPECT_THROW(led.GetFlapShape(), tigl::CTiglError);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST(TiglControlSurfaceDeviceLED, ledWingCutOutOfWholeWing)
+{
+    // A leading edge device whose trailing edge is at the trailing edge of the wing covers the whole chord.
+    // Its wing cut-out must be built like its outer shape, from the whole wing profile.
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string ledXPath(ledXPathPtr);
+    ASSERT_EQ(SUCCESS, tixiCheckElement(tixiHandle, (ledXPath + "/wingCutOut").c_str()));
+    for (const char* border : {"/outerShape/innerBorder", "/outerShape/outerBorder"}) {
+        for (const char* xsi : {"/xsiTEUpper", "/xsiTELower"}) {
+            ASSERT_EQ(SUCCESS,
+                      tixiUpdateDoubleElement(tixiHandle, (ledXPath + border + xsi).c_str(), 1., "%g"));
+        }
+    }
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(config.GetWing(1).GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    PNamedShape cutOut;
+    ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
+    ASSERT_TRUE(cutOut != nullptr);
+    EXPECT_TRUE(BRepCheck_Analyzer(cutOut->Shape()).IsValid());
+
+    // the cut-out contains the whole device
+    PNamedShape ledShape = led.GetFlapShape();
+    const double ledVolume = ShapeVolume(ledShape->Shape());
+    EXPECT_GT(ledVolume, 0.);
+    EXPECT_NEAR(ledVolume, ShapeVolume(BRepAlgoAPI_Common(ledShape->Shape(), cutOut->Shape()).Shape()), 1e-3 * ledVolume);
 
     ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
     ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
