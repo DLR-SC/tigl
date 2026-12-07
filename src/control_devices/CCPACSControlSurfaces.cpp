@@ -20,6 +20,8 @@
 #include "CCPACSTrailingEdgeDevice.h"
 #include "CCPACSLeadingEdgeDevice.h"
 #include "CCPACSSpoiler.h"
+#include "CTiglError.h"
+#include "CTiglLogging.h"
 
 namespace tigl
 {
@@ -67,12 +69,20 @@ void CCPACSControlSurfaces::GetControlSurfaceCutOutShapes(ListPNamedShape& cutou
             LeadingEdgeDevice.GetLoft();
         }
     }
+    // A spoiler that cannot be built is skipped instead of failing the whole wing
     if (GetSpoilers()) {
         for (const auto& spoiler : GetSpoilers()->GetSpoilers()) {
-            cutoutShapes.push_back(spoiler->GetCutOutShape());
+            try {
+                PNamedShape cutout = spoiler->GetCutOutShape();
 
-            // trigger build of the spoiler
-            spoiler->GetLoft();
+                // trigger build of the spoiler
+                spoiler->GetLoft();
+
+                cutoutShapes.push_back(cutout);
+            }
+            catch (const CTiglError& err) {
+                LOG(WARNING) << "Skipping spoiler " << spoiler->GetUID() << ": " << err.what();
+            }
         }
     }
 }
@@ -98,10 +108,14 @@ void CCPACSControlSurfaces::GetFlapsShapes(ListPNamedShape& flapsAndWingShapes) 
         }
     }
     // Spoilers are not subtracted from the trailing edge devices they may overlap,
-    // see CCPACSSpoiler
+    // see CCPACSSpoiler. A spoiler that cannot be built is skipped, as in GetControlSurfaceCutOutShapes.
     if (GetSpoilers()) {
         for (const auto& spoiler : GetSpoilers()->GetSpoilers()) {
-            flapsAndWingShapes.push_back(spoiler->GetTransformedFlapShape());
+            try {
+                flapsAndWingShapes.push_back(spoiler->GetTransformedFlapShape());
+            }
+            catch (const CTiglError&) {
+            }
         }
     }
 }

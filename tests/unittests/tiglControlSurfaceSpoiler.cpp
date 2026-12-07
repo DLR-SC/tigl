@@ -438,6 +438,30 @@ TEST_F(TiglControlSurfaceSpoiler, wingWithSpoilers)
     spoiler.SetControlParameter(0.);
 }
 
+TEST(TiglControlSurfaceSpoilerModified, invalidSpoilerDoesNotBreakWing)
+{
+    // relHeightLE outside [0, 1) makes the spoiler border throw
+    ModifiedConfiguration config([](TixiDocumentHandle tixi) {
+        AddToBothBorders(tixi, [&](const std::string& border) {
+            ASSERT_EQ(SUCCESS, tixiAddDoubleElement(tixi, border.c_str(), "relHeightLE", 1.5, "%g"));
+        });
+    });
+
+    auto& spoiler = config.Spoiler(kSpoiler4);
+    EXPECT_THROW(spoiler.GetFlapShape(), tigl::CTiglError);
+
+    // the invalid spoiler is skipped, the wing with cutouts and flaps can still be built
+    auto& wing = const_cast<tigl::CCPACSWing&>(WingOf(spoiler));
+    EXPECT_NO_THROW(wing.GetLoftWithCutouts());
+
+    wing.SetBuildFlaps(true);
+    PNamedShape loft;
+    EXPECT_NO_THROW(loft = wing.GetLoft());
+    wing.SetBuildFlaps(false);
+    ASSERT_TRUE(loft);
+    EXPECT_GT(Volume(loft->Shape()), 0.);
+}
+
 TEST(TiglControlSurfaceSpoilerModified, leadingEdgeShapeIsIgnored)
 {
     double defaultVolume = 0.;
