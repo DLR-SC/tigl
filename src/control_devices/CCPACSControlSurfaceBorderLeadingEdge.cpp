@@ -70,10 +70,10 @@ TopoDS_Wire CCPACSControlSurfaceBorderLeadingEdge::GetWire(PNamedShape wingShape
 
     else if (GetInnerShape_choice1().is_initialized()) {
 
-        // Note: innerShape's xsiTE is passed as is, i.e. it is interpreted relative to the device
+        // all xsi values, including innerShape's xsiTE, are relative to the chord of the parent
         wire = builder.borderWithInnerShape(GetInnerShape_choice1()->GetRelHeightTE(),
-                                            GetInnerShape_choice1()->GetXsiTE(), toBorderXsi(getXsiTEUpper()),
-                                            toBorderXsi(getXsiTELower()));
+                                            toBorderXsi(GetInnerShape_choice1()->GetXsiTE()),
+                                            toBorderXsi(getXsiTEUpper()), toBorderXsi(getXsiTELower()));
     }
 
     else if (GetAirfoil_choice3().is_initialized()) {

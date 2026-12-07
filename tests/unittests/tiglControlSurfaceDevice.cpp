@@ -606,6 +606,43 @@ TEST(TiglControlSurfaceDeviceLED, ledWingCutOutOfWholeWing)
     ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
 }
 
+namespace
+{
+
+/**
+ * Checks that the outline of shape, in a plane slightly inside the given LED border, passes through the point
+ * at xsiParent (relative to the chord of the parent) and relHeight between the lower and upper wing skin.
+ */
+void ExpectOutlineThroughLEDPoint(const TopoDS_Shape& shape, const tigl::CCPACSLeadingEdgeDevice& led,
+                                  const tigl::CCPACSControlSurfaceBorderLeadingEdge& border, const TopoDS_Shape& wing,
+                                  double xsiParent, double relHeight)
+{
+    // The border coordinate system spans from the leading edge of the wing to the trailing edge of the device.
+    const auto coords   = border.GetCoordinateSystem(led.GetNormalOfControlSurfaceDevice());
+    const gp_Vec normal = coords.getNormal().Normalized();
+    const double chord  = coords.getLe().Distance(coords.getTe()) / border.getXsiTE();
+    const gp_Vec offset = normal * (1e-4 * chord) * (normal.Dot(gp_Vec(0., 1., 0.)) > 0 ? 1. : -1.);
+    const double b      = 1. - xsiParent / border.getXsiTE();
+    const gp_Pnt start  = coords.getTe().XYZ() * (1. - b) + coords.getLe().XYZ() * b + offset.XYZ();
+
+    std::vector<std::pair<double, gp_Pnt>> skin;
+    BRepIntCurveSurface_Inter intersector;
+    for (intersector.Init(wing, gp_Lin(start, coords.getYDir()), 1e-6); intersector.More(); intersector.Next()) {
+        skin.emplace_back(intersector.W(), intersector.Pnt());
+    }
+    ASSERT_EQ(2u, skin.size());
+    std::sort(skin.begin(), skin.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const gp_Pnt expected = skin[0].second.XYZ() * (1. - relHeight) + skin[1].second.XYZ() * relHeight;
+
+    BRepAlgoAPI_Section section(shape, gp_Pln(start, normal));
+    ASSERT_TRUE(section.IsDone());
+    BRepExtrema_DistShapeShape dist(section.Shape(), BRepBuilderAPI_MakeVertex(expected).Vertex());
+    ASSERT_TRUE(dist.IsDone());
+    EXPECT_LT(dist.Value(), 1e-3 * chord);
+}
+
+} // namespace
+
 TEST(TiglControlSurfaceDeviceLED, ledWingCutOutNosePosition)
 {
     // xsi of the cutOutProfileControlPoint is relative to the chord of the parent
@@ -641,34 +678,28 @@ TEST(TiglControlSurfaceDeviceLED, ledWingCutOutNosePosition)
 
     PNamedShape cutOut;
     ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
-
-    // Expected nose point, in a plane slightly inside the inner border of the cut-out.
-    // The border coordinate system spans from the leading edge of the wing to the trailing edge of the device.
-    const auto& border  = led.GetOuterShape().GetInnerBorder();
-    const auto coords   = border.GetCoordinateSystem(led.GetNormalOfControlSurfaceDevice());
-    const gp_Vec normal = coords.getNormal().Normalized();
-    const double chord  = coords.getLe().Distance(coords.getTe()) / border.getXsiTE();
-    const gp_Vec offset = normal * (1e-4 * chord) * (normal.Dot(gp_Vec(0., 1., 0.)) > 0 ? 1. : -1.);
-    const double b      = 1. - xsiNose / border.getXsiTE();
-    const gp_Pnt start  = coords.getTe().XYZ() * (1. - b) + coords.getLe().XYZ() * b + offset.XYZ();
-
-    std::vector<std::pair<double, gp_Pnt>> skin;
-    BRepIntCurveSurface_Inter intersector;
-    for (intersector.Init(wing.GetWingCleanShape()->Shape(), gp_Lin(start, coords.getYDir()), 1e-6); intersector.More();
-         intersector.Next()) {
-        skin.emplace_back(intersector.W(), intersector.Pnt());
-    }
-    ASSERT_EQ(2u, skin.size());
-    std::sort(skin.begin(), skin.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
-    const gp_Pnt expectedNose = skin[0].second.XYZ() * (1. - relHeight) + skin[1].second.XYZ() * relHeight;
-
-    // the outline of the cut-out in this plane passes through the nose point
-    BRepAlgoAPI_Section section(cutOut->Shape(), gp_Pln(start, normal));
-    ASSERT_TRUE(section.IsDone());
-    BRepExtrema_DistShapeShape dist(section.Shape(), BRepBuilderAPI_MakeVertex(expectedNose).Vertex());
-    ASSERT_TRUE(dist.IsDone());
-    EXPECT_LT(dist.Value(), 1e-3 * chord);
+    ExpectOutlineThroughLEDPoint(cutOut->Shape(), led, led.GetOuterShape().GetInnerBorder(),
+                                 wing.GetWingCleanShape()->Shape(), xsiNose, relHeight);
 
     ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
     ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST_F(TiglControlSurfaceDeviceSimple, ledInnerShapePosition)
+{
+    // xsiTE of innerShape is relative to the chord of the parent
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    const auto& border = led.GetOuterShape().GetInnerBorder();
+    ASSERT_TRUE(border.GetInnerShape_choice1().is_initialized());
+    const auto& innerShape = *border.GetInnerShape_choice1();
+    // the rear point of the device lies between the leading edge of the wing and the trailing edge of the device
+    ASSERT_GT(innerShape.GetXsiTE(), 0.);
+    ASSERT_LT(innerShape.GetXsiTE(), border.getXsiTE());
+
+    ExpectOutlineThroughLEDPoint(led.GetFlapShape()->Shape(), led, border, wing.GetWingCleanShape()->Shape(),
+                                 innerShape.GetXsiTE(), innerShape.GetRelHeightTE());
 }
