@@ -524,3 +524,30 @@ TEST_F(TiglControlSurfaceDeviceSimple, ledTrailingEdgePosition)
     GetMinMaxPoint(led.GetFlapShape()->Shape(), gp_Vec(1., 0., 0.), minPnt, maxPnt);
     EXPECT_NEAR(std::max(xTEInner, xTEOuter), maxPnt.X(), 1e-3);
 }
+
+TEST(TiglControlSurfaceDeviceLED, ledBorderWithZeroXsiTE)
+{
+    // A leading edge device border with its trailing edge at the leading edge of the wing has no extent
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string borderXPath = std::string(ledXPathPtr) + "/outerShape/innerBorder";
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (borderXPath + "/xsiTEUpper").c_str(), 0., "%g"));
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (borderXPath + "/xsiTELower").c_str(), 0., "%g"));
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(config.GetWing(1).GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    EXPECT_THROW(led.GetOuterShape().GetInnerBorder().toBorderXsi(0.), tigl::CTiglError);
+    EXPECT_THROW(led.GetOuterShape().GetInnerBorder().GetCoordinateSystem(gp_Vec(0., 0., 1.)), tigl::CTiglError);
+    EXPECT_THROW(led.GetFlapShape(), tigl::CTiglError);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
