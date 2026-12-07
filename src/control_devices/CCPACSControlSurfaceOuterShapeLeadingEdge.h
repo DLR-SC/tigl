@@ -32,7 +32,7 @@ namespace tigl
 class CCPACSControlSurfaceOuterShapeLeadingEdge : public generated::CPACSControlSurfaceOuterShapeLeadingEdge
 {
 public:
-    CCPACSControlSurfaceOuterShapeLeadingEdge(CCPACSLeadingEdgeDevice* parent, CTiglUIDManager* uidMgr);
+    TIGL_EXPORT CCPACSControlSurfaceOuterShapeLeadingEdge(CCPACSLeadingEdgeDevice* parent, CTiglUIDManager* uidMgr);
 
     /**
       * Builds and returns the outer flap shape.
