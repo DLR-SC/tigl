@@ -494,6 +494,26 @@ TEST(TiglControlSurfaceSpoilerModified, spoilerEndingAtWingTrailingEdge)
     }
 }
 
+TEST(TiglControlSurfaceSpoilerModified, spoilerWithoutStepsIsSkipped)
+{
+    TixiDocumentHandle tixi = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument(kFile, &tixi));
+    const std::string step = kSpoiler4Xp + "/path/steps/step[1]";
+    while (tixiCheckElement(tixi, step.c_str()) == SUCCESS) {
+        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, step.c_str()));
+    }
+
+    // reading the spoiler fails, so the configuration is opened without it
+    TiglCPACSConfigurationHandle tigl = -1;
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixi, kConfig, &tigl));
+    int count = 0;
+    EXPECT_EQ(TIGL_SUCCESS, tiglGetControlSurfaceCount(tigl, kCompSeg, &count));
+    EXPECT_EQ(10, count); // 3 trailing edge devices, 3 leading edge devices, 4 spoilers
+
+    tiglCloseCPACSConfiguration(tigl);
+    tixiCloseDocument(tixi);
+}
+
 TEST(TiglControlSurfaceSpoilerModified, leadingEdgeShapeIsIgnored)
 {
     double defaultVolume = 0.;

@@ -24,6 +24,7 @@
 #include "ControlSurfaceDeviceHelper.h"
 #include "generated/CPACSControlSurfaceHingePoint.h"
 #include "CCPACSControlSurfaceSteps.h"
+#include "CTiglError.h"
 #include "CTiglLogging.h"
 
 #include "tiglcommonfunctions.h"
@@ -112,12 +113,20 @@ gp_Trsf CCPACSSpoiler::GetFlapTransform() const
 
 double CCPACSSpoiler::GetMinControlParameter() const
 {
-    return GetPath().GetSteps().GetSteps().front()->GetControlParameter();
+    const auto& steps = GetPath().GetSteps().GetSteps();
+    if (steps.empty()) {
+        throw CTiglError("Spoiler " + GetUID() + " has no steps in its path.");
+    }
+    return steps.front()->GetControlParameter();
 }
 
 double CCPACSSpoiler::GetMaxControlParameter() const
 {
-    return GetPath().GetSteps().GetSteps().back()->GetControlParameter();
+    const auto& steps = GetPath().GetSteps().GetSteps();
+    if (steps.empty()) {
+        throw CTiglError("Spoiler " + GetUID() + " has no steps in its path.");
+    }
+    return steps.back()->GetControlParameter();
 }
 
 double CCPACSSpoiler::GetControlParameter() const
