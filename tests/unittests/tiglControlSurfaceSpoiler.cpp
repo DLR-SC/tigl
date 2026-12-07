@@ -462,6 +462,38 @@ TEST(TiglControlSurfaceSpoilerModified, invalidSpoilerDoesNotBreakWing)
     EXPECT_GT(Volume(loft->Shape()), 0.);
 }
 
+TEST(TiglControlSurfaceSpoilerModified, spoilerEndingAtWingTrailingEdge)
+{
+    // The skin points at the spoiler trailing edge are computed exactly at the wing trailing edge.
+    // Check this for the sharp trailing edge of the test wing and for a blunt one.
+    for (bool bluntTE : {false, true}) {
+        SCOPED_TRACE(bluntTE ? "blunt trailing edge" : "sharp trailing edge");
+        ModifiedConfiguration config([bluntTE](TixiDocumentHandle tixi) {
+            AddToBothBorders(tixi, [&](const std::string& border) {
+                std::string xsiTE = border + "/xsiTE/xsi";
+                ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, xsiTE.c_str(), 1.0, "%g"));
+            });
+            if (bluntTE) {
+                // open the trailing edge of the wing airfoil (points run from lower to upper trailing edge)
+                const char* zPath =
+                    "/cpacs/vehicles/profiles/wingAirfoils/wingAirfoil[@uID='D150_VAMP_W_SupCritProf1']/pointList/z";
+                char* z = nullptr;
+                ASSERT_EQ(SUCCESS, tixiGetTextElement(tixi, zPath, &z));
+                std::string zs(z);
+                zs = "-0.004" + zs.substr(zs.find(';'), zs.rfind(';') - zs.find(';')) + ";0.004";
+                ASSERT_EQ(SUCCESS, tixiUpdateTextElement(tixi, zPath, zs.c_str()));
+            }
+        });
+
+        const auto& spoiler = config.Spoiler(kSpoiler4);
+        PNamedShape shape;
+        ASSERT_NO_THROW(shape = spoiler.GetFlapShape());
+        EXPECT_TRUE(BRepCheck_Analyzer(shape->Shape()).IsValid());
+        EXPECT_EQ(1, SolidCount(shape->Shape()));
+        EXPECT_GT(Volume(shape->Shape()), 0.);
+    }
+}
+
 TEST(TiglControlSurfaceSpoilerModified, leadingEdgeShapeIsIgnored)
 {
     double defaultVolume = 0.;
