@@ -40,6 +40,14 @@
 #include <GProp_GProps.hxx>
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepAlgoAPI_Section.hxx>
+#include <BRepBuilderAPI_MakeVertex.hxx>
+#include <BRepExtrema_DistShapeShape.hxx>
+#include <BRepIntCurveSurface_Inter.hxx>
+#include <gp_Lin.hxx>
+#include <algorithm>
+#include <utility>
+#include <vector>
 
 using namespace std;
 
@@ -593,6 +601,73 @@ TEST(TiglControlSurfaceDeviceLED, ledWingCutOutOfWholeWing)
     const double ledVolume = ShapeVolume(ledShape->Shape());
     EXPECT_GT(ledVolume, 0.);
     EXPECT_NEAR(ledVolume, ShapeVolume(BRepAlgoAPI_Common(ledShape->Shape(), cutOut->Shape()).Shape()), 1e-3 * ledVolume);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST(TiglControlSurfaceDeviceLED, ledWingCutOutNosePosition)
+{
+    // xsi of the cutOutProfileControlPoint is relative to the chord of the parent
+    const double xsiNose   = 0.04;
+    const double relHeight = 0.3;
+
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string cutOutXPath = std::string(ledXPathPtr) + "/wingCutOut";
+    // use the borders of the device for the cut-out
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (cutOutXPath + "/innerBorder").c_str()));
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (cutOutXPath + "/outerBorder").c_str()));
+    ASSERT_EQ(SUCCESS, tixiCreateElement(tixiHandle, cutOutXPath.c_str(), "cutOutProfileControlPoint"));
+    for (const char* border : {"innerBorder", "outerBorder"}) {
+        const std::string pointXPath = cutOutXPath + "/cutOutProfileControlPoint";
+        ASSERT_EQ(SUCCESS, tixiCreateElement(tixiHandle, pointXPath.c_str(), border));
+        const std::string borderXPath = pointXPath + "/" + border;
+        ASSERT_EQ(SUCCESS, tixiAddDoubleElement(tixiHandle, borderXPath.c_str(), "relHeight", relHeight, "%g"));
+        ASSERT_EQ(SUCCESS, tixiAddDoubleElement(tixiHandle, borderXPath.c_str(), "xsi", xsiNose, "%g"));
+    }
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+    ASSERT_TRUE(led.GetWingCutOut()->GetCutOutProfileControlPoint().is_initialized());
+
+    PNamedShape cutOut;
+    ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
+
+    // Expected nose point, in a plane slightly inside the inner border of the cut-out.
+    // The border coordinate system spans from the leading edge of the wing to the trailing edge of the device.
+    const auto& border  = led.GetOuterShape().GetInnerBorder();
+    const auto coords   = border.GetCoordinateSystem(led.GetNormalOfControlSurfaceDevice());
+    const gp_Vec normal = coords.getNormal().Normalized();
+    const double chord  = coords.getLe().Distance(coords.getTe()) / border.getXsiTE();
+    const gp_Vec offset = normal * (1e-4 * chord) * (normal.Dot(gp_Vec(0., 1., 0.)) > 0 ? 1. : -1.);
+    const double b      = 1. - xsiNose / border.getXsiTE();
+    const gp_Pnt start  = coords.getTe().XYZ() * (1. - b) + coords.getLe().XYZ() * b + offset.XYZ();
+
+    std::vector<std::pair<double, gp_Pnt>> skin;
+    BRepIntCurveSurface_Inter intersector;
+    for (intersector.Init(wing.GetWingCleanShape()->Shape(), gp_Lin(start, coords.getYDir()), 1e-6); intersector.More();
+         intersector.Next()) {
+        skin.emplace_back(intersector.W(), intersector.Pnt());
+    }
+    ASSERT_EQ(2u, skin.size());
+    std::sort(skin.begin(), skin.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const gp_Pnt expectedNose = skin[0].second.XYZ() * (1. - relHeight) + skin[1].second.XYZ() * relHeight;
+
+    // the outline of the cut-out in this plane passes through the nose point
+    BRepAlgoAPI_Section section(cutOut->Shape(), gp_Pln(start, normal));
+    ASSERT_TRUE(section.IsDone());
+    BRepExtrema_DistShapeShape dist(section.Shape(), BRepBuilderAPI_MakeVertex(expectedNose).Vertex());
+    ASSERT_TRUE(dist.IsDone());
+    EXPECT_LT(dist.Value(), 1e-3 * chord);
 
     ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
     ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
