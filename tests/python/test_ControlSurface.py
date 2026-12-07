@@ -86,6 +86,34 @@ class ControlSurfaceTest(unittest.TestCase):
         short_name = led.get_short_name()
         self.assertEqual(short_name, "W1CS1LED0")
 
+    def assertPointAlmostEqual(self, pnt, expected, places=6):
+        self.assertAlmostEqual(pnt.X(), expected[0], places=places)
+        self.assertAlmostEqual(pnt.Y(), expected[1], places=places)
+        self.assertAlmostEqual(pnt.Z(), expected[2], places=places)
+
+    def test_hinge_line(self):
+        ctrl_surfaces = self.config.get_wing(1).get_component_segment("WING_CS1").get_control_surfaces()
+        ted = ctrl_surfaces.get_trailing_edge_devices().get_trailing_edge_device(1)
+        led = ctrl_surfaces.get_leading_edge_devices().get_leading_edge_device(1)
+
+        # hinge points of the undeflected devices in global coordinates
+        ted_inner = (0.8, 0.5280018656651481, 0.0)
+        ted_outer = (0.8, 0.9950804391381636, 0.0)
+        self.assertPointAlmostEqual(ted.get_inner_hinge_point(), ted_inner)
+        self.assertPointAlmostEqual(ted.get_outer_hinge_point(), ted_outer)
+        self.assertPointAlmostEqual(led.get_inner_hinge_point(), (0.05, 0.20307764064044154, 0.0))
+        self.assertPointAlmostEqual(led.get_outer_hinge_point(), (0.05, 0.8529260906898545, 0.0))
+
+        # the hinge line refers to the undeflected device and does not depend on the control parameter
+        ted.set_control_parameter(ted.get_max_control_parameter())
+        self.assertPointAlmostEqual(ted.get_inner_hinge_point(), ted_inner)
+        self.assertPointAlmostEqual(ted.get_outer_hinge_point(), ted_outer)
+
+        # at full deflection, the flap transformation moves the hinge points by the hinge translation (0.1, 0, -0.1)
+        trafo = ted.get_flap_transform()
+        self.assertPointAlmostEqual(ted.get_inner_hinge_point().Transformed(trafo), (0.9, ted_inner[1], -0.1))
+        self.assertPointAlmostEqual(ted.get_outer_hinge_point().Transformed(trafo), (0.9, ted_outer[1], -0.1))
+
 
 if __name__ == "__main__":
     unittest.main()
