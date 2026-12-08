@@ -4268,7 +4268,7 @@
                           </xsiTE>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.04</xsiTE>
                           </innerShape>
                         </innerBorder>
                         <outerBorder>
@@ -4286,7 +4286,7 @@
                           </xsiTE>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.05</xsiTE>
                           </innerShape>
                         </outerBorder>
                       </outerShape>
@@ -4349,7 +4349,7 @@
                           </xsiTE>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.055</xsiTE>
                           </innerShape>
                         </innerBorder>
                         <outerBorder>
@@ -4367,7 +4367,7 @@
                           </xsiTE>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.065</xsiTE>
                           </innerShape>
                         </outerBorder>
                       </outerShape>
@@ -4430,7 +4430,7 @@
                           </xsiTE>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.055</xsiTE>
                           </innerShape>
                         </innerBorder>
                         <outerBorder>
@@ -4448,7 +4448,7 @@
                           </xsiTE>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.065</xsiTE>
                           </innerShape>
                         </outerBorder>
                       </outerShape>
