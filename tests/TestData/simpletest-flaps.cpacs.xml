@@ -509,7 +509,7 @@
                           <xsiTELower>0.08</xsiTELower>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.04</xsiTE>
                           </innerShape>
                         </innerBorder>
                         <outerBorder>
@@ -525,7 +525,7 @@
                           <xsiTELower>0.1</xsiTELower>
                           <innerShape>
                             <relHeightTE>0.2</relHeightTE>
-                            <xsiTE>0.5</xsiTE>
+                            <xsiTE>0.05</xsiTE>
                           </innerShape>
                         </outerBorder>
                       </outerShape>

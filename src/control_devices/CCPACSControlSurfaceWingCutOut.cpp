@@ -192,6 +192,11 @@ TopoDS_Wire CCPACSControlSurfaceWingCutOut::GetCutoutWire(CCPACSControlSurfaceWi
         GetCutoutCS(pos == CutoutPosition::InnerBorder, outerBorder, upDir));
     CControlSurfaceBorderBuilder builder(coords, wingCleanShape->Shape());
 
+    // the device covers the whole chord, as in CCPACSControlSurfaceBorderLeadingEdge::GetWire
+    if (outerBorder->getXsiTE() > 1 - 1e-3) {
+        return builder.wholeWingBorder();
+    }
+
     // convert the xsi values into the coordinate system of the border
     double xsiTEUpper = outerBorder->toBorderXsi(outerBorder->getXsiTEUpper());
     double xsiTELower = outerBorder->toBorderXsi(outerBorder->getXsiTELower());
@@ -201,8 +206,8 @@ TopoDS_Wire CCPACSControlSurfaceWingCutOut::GetCutoutWire(CCPACSControlSurfaceWi
         const tigl::generated::CPACSCutOutControlPoint& lePoint =
             pos == CutoutPosition::InnerBorder ? lePoints->GetInnerBorder() : lePoints->GetOuterBorder();
 
-        double xsiNose = lePoint.GetXsi();
-        // TODO: calculate xsiNose into coordinate system of the border
+        // xsi of the nose is given relative to the chord of the parent
+        double xsiNose = outerBorder->toBorderXsi(lePoint.GetXsi());
 
         wire = builder.borderWithInnerShape(lePoint.GetRelHeight(), xsiNose, xsiTEUpper, xsiTELower);
     }

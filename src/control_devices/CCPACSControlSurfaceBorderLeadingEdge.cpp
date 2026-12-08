@@ -22,6 +22,7 @@
 #include "CControlSurfaceBorderBuilder.h"
 #include "ControlSurfaceDeviceHelper.h"
 #include "tigletaxsifunctions.h"
+#include "CTiglError.h"
 
 #include "CNamedShape.h"
 #include "Debugging.h"
@@ -29,6 +30,19 @@
 
 namespace tigl
 {
+
+namespace
+{
+    // The border spans from the leading edge of the wing to the trailing edge of the device,
+    // so it has no extent if the trailing edge of the device is at the leading edge of the wing.
+    void CheckXsiTE(double xsiTE)
+    {
+        if (xsiTE < 1e-10) {
+            throw CTiglError("The trailing edge of a leading edge device border must be behind the leading edge of "
+                             "the wing (xsiTE > 0).");
+        }
+    }
+} // namespace
 
 CCPACSControlSurfaceBorderLeadingEdge::CCPACSControlSurfaceBorderLeadingEdge(
     CCPACSControlSurfaceOuterShapeLeadingEdge* parent, CTiglUIDManager* uidMgr)
@@ -56,10 +70,10 @@ TopoDS_Wire CCPACSControlSurfaceBorderLeadingEdge::GetWire(PNamedShape wingShape
 
     else if (GetInnerShape_choice1().is_initialized()) {
 
-        // Note: innerShape's xsiTE is passed as is, i.e. it is interpreted relative to the device
+        // all xsi values, including innerShape's xsiTE, are relative to the chord of the parent
         wire = builder.borderWithInnerShape(GetInnerShape_choice1()->GetRelHeightTE(),
-                                            GetInnerShape_choice1()->GetXsiTE(), toBorderXsi(getXsiTEUpper()),
-                                            toBorderXsi(getXsiTELower()));
+                                            toBorderXsi(GetInnerShape_choice1()->GetXsiTE()),
+                                            toBorderXsi(getXsiTEUpper()), toBorderXsi(getXsiTELower()));
     }
 
     else if (GetAirfoil_choice3().is_initialized()) {
@@ -101,7 +115,9 @@ CTiglControlSurfaceBorderCoordinateSystem CCPACSControlSurfaceBorderLeadingEdge:
     auto& etaLE         = GetEtaLE();
     auto& etaTE         = GetEtaTE().is_initialized() ? GetEtaTE().value() : GetEtaLE();
     gp_Pnt pLE          = segment.GetPoint(transformEtaToCSOrTed(etaLE, *m_uidMgr), getXsiLE());
-    gp_Pnt pTE          = segment.GetPoint(transformEtaToCSOrTed(etaTE, *m_uidMgr), getXsiTE());
+    const double xsiTE  = getXsiTE();
+    CheckXsiTE(xsiTE);
+    gp_Pnt pTE          = segment.GetPoint(transformEtaToCSOrTed(etaTE, *m_uidMgr), xsiTE);
 
     CTiglControlSurfaceBorderCoordinateSystem coords(pLE, pTE, upDir);
     return coords;
@@ -171,7 +187,9 @@ double CCPACSControlSurfaceBorderLeadingEdge::toBorderXsi(double parentXsi) cons
 {
     // The border coordinate system spans from the leading edge of the wing (xsi=0 of the parent)
     // to the trailing edge of the device (xsi=getXsiTE() of the parent)
-    return 1. - parentXsi / getXsiTE();
+    const double xsiTE = getXsiTE();
+    CheckXsiTE(xsiTE);
+    return 1. - parentXsi / xsiTE;
 }
 
 const CTiglUIDManager& CCPACSControlSurfaceBorderLeadingEdge::uidMgr() const
