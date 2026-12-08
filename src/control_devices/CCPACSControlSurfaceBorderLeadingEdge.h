@@ -51,6 +51,19 @@ public:
     TIGL_EXPORT double getXsiLE() const;
     TIGL_EXPORT double getXsiTE() const;
 
+    /// Relative chordwise position of the upper trailing edge point of the device (xsiTEUpper or xsiTE)
+    TIGL_EXPORT double getXsiTEUpper() const;
+    /// Relative chordwise position of the lower trailing edge point of the device (xsiTELower or xsiTE)
+    TIGL_EXPORT double getXsiTELower() const;
+
+    /**
+     * @brief Converts a relative chordwise position of the parent (xsi=0 at the leading edge
+     * of the wing, xsi=1 at its trailing edge) into the chordwise coordinate used by
+     * CControlSurfaceBorderBuilder for this border (xsi=1 at the leading edge of the wing,
+     * xsi=0 at the trailing edge of the device, i.e. at getXsiTE()).
+     */
+    TIGL_EXPORT double toBorderXsi(double parentXsi) const;
+
 private:
     const CTiglUIDManager& uidMgr() const;
     TopoDS_Wire GetAirfoilWire(CTiglControlSurfaceBorderCoordinateSystem& coords) const;

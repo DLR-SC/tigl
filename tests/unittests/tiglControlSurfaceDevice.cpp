@@ -38,6 +38,16 @@
 #include "tiglcommonfunctions.h"
 #include <BRepGProp.hxx>
 #include <GProp_GProps.hxx>
+#include <BRepAlgoAPI_Common.hxx>
+#include <BRepCheck_Analyzer.hxx>
+#include <BRepAlgoAPI_Section.hxx>
+#include <BRepBuilderAPI_MakeVertex.hxx>
+#include <BRepExtrema_DistShapeShape.hxx>
+#include <BRepIntCurveSurface_Inter.hxx>
+#include <gp_Lin.hxx>
+#include <algorithm>
+#include <utility>
+#include <vector>
 
 using namespace std;
 
@@ -442,4 +452,254 @@ TEST_F(TiglControlSurfaceDeviceSimple, bug_780_reference_segment)
     GetMinMaxPoint(flap_shape, gp_Vec(0., 1., 0.), min, max);
     EXPECT_NEAR(min.Y(), 1.25, 1e-2);
     EXPECT_NEAR(max.Y(), 1.75, 1e-2);
+}
+
+TEST(TiglControlSurfaceDeviceLED, issue_1490_border_without_shape)
+{
+    // A leading edge device border without innerShape, leadingEdgeShape or airfoil
+    // (all optional in CPACS) describes a device with a straight, blunt trailing edge.
+    TixiDocumentHandle tixiHandle         = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string ledXPath(ledXPathPtr);
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (ledXPath + "/outerShape/innerBorder/innerShape").c_str()));
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (ledXPath + "/outerShape/outerBorder/innerShape").c_str()));
+    // make the trailing edge of the outer border inclined
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (ledXPath + "/outerShape/outerBorder/xsiTEUpper").c_str(),
+                                               0.12, "%g"));
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    // neither border defines a shape
+    for (const auto* border : {&led.GetOuterShape().GetInnerBorder(), &led.GetOuterShape().GetOuterBorder()}) {
+        EXPECT_FALSE(border->GetInnerShape_choice1().is_initialized());
+        EXPECT_FALSE(border->GetLeadingEdgeShape_choice2().is_initialized());
+        EXPECT_FALSE(border->GetAirfoil_choice3().is_initialized());
+    }
+
+    PNamedShape ledShape;
+    ASSERT_NO_THROW(ledShape = led.GetFlapShape());
+    ASSERT_TRUE(ledShape != nullptr);
+    const double ledVolume = ShapeVolume(ledShape->Shape());
+    EXPECT_GT(ledVolume, 0.);
+    // the device lives at the front of the wing, not behind its trailing edge
+    EXPECT_LT(ledVolume, 0.1 * ShapeVolume(wing.GetLoft()->Shape()));
+
+    // the device must not extend behind its trailing edge
+    const gp_Vec upDir(0., 0., 1.);
+    const double xTEInner = led.GetOuterShape().GetInnerBorder().GetCoordinateSystem(upDir).getTe().X();
+    const double xTEOuter = led.GetOuterShape().GetOuterBorder().GetCoordinateSystem(upDir).getTe().X();
+    gp_Pnt minPnt, maxPnt;
+    GetMinMaxPoint(ledShape->Shape(), gp_Vec(1., 0., 0.), minPnt, maxPnt);
+    EXPECT_LE(maxPnt.X(), std::max(xTEInner, xTEOuter) + 1e-3);
+    EXPECT_GT(maxPnt.X(), std::max(xTEInner, xTEOuter) - 1e-2);
+
+    // the wing cut out of the device can be built, too
+    PNamedShape cutOut;
+    ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
+    ASSERT_TRUE(cutOut != nullptr);
+    EXPECT_GT(ShapeVolume(cutOut->Shape()), 0.);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST_F(TiglControlSurfaceDeviceSimple, ledTrailingEdgePosition)
+{
+    // The trailing edge of a leading edge device must be located at xsiTEUpper/xsiTELower of the parent.
+    // These values have to be converted into the coordinate system of the border, which spans from the
+    // leading edge of the wing to the trailing edge of the device.
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    const auto& innerBorder = led.GetOuterShape().GetInnerBorder();
+    const auto& outerBorder = led.GetOuterShape().GetOuterBorder();
+    ASSERT_TRUE(innerBorder.GetInnerShape_choice1().is_initialized());
+
+    EXPECT_NEAR(1., innerBorder.toBorderXsi(0.), 1e-12);
+    EXPECT_NEAR(0., innerBorder.toBorderXsi(innerBorder.getXsiTE()), 1e-12);
+    EXPECT_NEAR(0.5, innerBorder.toBorderXsi(0.5 * innerBorder.getXsiTE()), 1e-12);
+
+    const gp_Vec upDir(0., 0., 1.);
+    const double xTEInner = innerBorder.GetCoordinateSystem(upDir).getTe().X();
+    const double xTEOuter = outerBorder.GetCoordinateSystem(upDir).getTe().X();
+
+    gp_Pnt minPnt, maxPnt;
+    GetMinMaxPoint(led.GetFlapShape()->Shape(), gp_Vec(1., 0., 0.), minPnt, maxPnt);
+    EXPECT_NEAR(std::max(xTEInner, xTEOuter), maxPnt.X(), 1e-3);
+}
+
+TEST(TiglControlSurfaceDeviceLED, ledBorderWithZeroXsiTE)
+{
+    // A leading edge device border with its trailing edge at the leading edge of the wing has no extent
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string borderXPath = std::string(ledXPathPtr) + "/outerShape/innerBorder";
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (borderXPath + "/xsiTEUpper").c_str(), 0., "%g"));
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (borderXPath + "/xsiTELower").c_str(), 0., "%g"));
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(config.GetWing(1).GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    EXPECT_THROW(led.GetOuterShape().GetInnerBorder().toBorderXsi(0.), tigl::CTiglError);
+    EXPECT_THROW(led.GetOuterShape().GetInnerBorder().GetCoordinateSystem(gp_Vec(0., 0., 1.)), tigl::CTiglError);
+    EXPECT_THROW(led.GetFlapShape(), tigl::CTiglError);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST(TiglControlSurfaceDeviceLED, ledWingCutOutOfWholeWing)
+{
+    // A leading edge device whose trailing edge is at the trailing edge of the wing covers the whole chord.
+    // Its wing cut-out must be built like its outer shape, from the whole wing profile.
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string ledXPath(ledXPathPtr);
+    ASSERT_EQ(SUCCESS, tixiCheckElement(tixiHandle, (ledXPath + "/wingCutOut").c_str()));
+    for (const char* border : {"/outerShape/innerBorder", "/outerShape/outerBorder"}) {
+        for (const char* xsi : {"/xsiTEUpper", "/xsiTELower"}) {
+            ASSERT_EQ(SUCCESS,
+                      tixiUpdateDoubleElement(tixiHandle, (ledXPath + border + xsi).c_str(), 1., "%g"));
+        }
+    }
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(config.GetWing(1).GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    PNamedShape cutOut;
+    ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
+    ASSERT_TRUE(cutOut != nullptr);
+    EXPECT_TRUE(BRepCheck_Analyzer(cutOut->Shape()).IsValid());
+
+    // the cut-out contains the whole device
+    PNamedShape ledShape = led.GetFlapShape();
+    const double ledVolume = ShapeVolume(ledShape->Shape());
+    EXPECT_GT(ledVolume, 0.);
+    EXPECT_NEAR(ledVolume, ShapeVolume(BRepAlgoAPI_Common(ledShape->Shape(), cutOut->Shape()).Shape()), 1e-3 * ledVolume);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+namespace
+{
+
+/**
+ * Checks that the outline of shape, in a plane slightly inside the given LED border, passes through the point
+ * at xsiParent (relative to the chord of the parent) and relHeight between the lower and upper wing skin.
+ */
+void ExpectOutlineThroughLEDPoint(const TopoDS_Shape& shape, const tigl::CCPACSLeadingEdgeDevice& led,
+                                  const tigl::CCPACSControlSurfaceBorderLeadingEdge& border, const TopoDS_Shape& wing,
+                                  double xsiParent, double relHeight)
+{
+    // The border coordinate system spans from the leading edge of the wing to the trailing edge of the device.
+    const auto coords   = border.GetCoordinateSystem(led.GetNormalOfControlSurfaceDevice());
+    const gp_Vec normal = coords.getNormal().Normalized();
+    const double chord  = coords.getLe().Distance(coords.getTe()) / border.getXsiTE();
+    const gp_Vec offset = normal * (1e-4 * chord) * (normal.Dot(gp_Vec(0., 1., 0.)) > 0 ? 1. : -1.);
+    const double b      = 1. - xsiParent / border.getXsiTE();
+    const gp_Pnt start  = coords.getTe().XYZ() * (1. - b) + coords.getLe().XYZ() * b + offset.XYZ();
+
+    std::vector<std::pair<double, gp_Pnt>> skin;
+    BRepIntCurveSurface_Inter intersector;
+    for (intersector.Init(wing, gp_Lin(start, coords.getYDir()), 1e-6); intersector.More(); intersector.Next()) {
+        skin.emplace_back(intersector.W(), intersector.Pnt());
+    }
+    ASSERT_EQ(2u, skin.size());
+    std::sort(skin.begin(), skin.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const gp_Pnt expected = skin[0].second.XYZ() * (1. - relHeight) + skin[1].second.XYZ() * relHeight;
+
+    BRepAlgoAPI_Section section(shape, gp_Pln(start, normal));
+    ASSERT_TRUE(section.IsDone());
+    BRepExtrema_DistShapeShape dist(section.Shape(), BRepBuilderAPI_MakeVertex(expected).Vertex());
+    ASSERT_TRUE(dist.IsDone());
+    EXPECT_LT(dist.Value(), 1e-3 * chord);
+}
+
+} // namespace
+
+TEST(TiglControlSurfaceDeviceLED, ledWingCutOutNosePosition)
+{
+    // xsi of the cutOutProfileControlPoint is relative to the chord of the parent
+    const double xsiNose   = 0.04;
+    const double relHeight = 0.3;
+
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string cutOutXPath = std::string(ledXPathPtr) + "/wingCutOut";
+    // use the borders of the device for the cut-out
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (cutOutXPath + "/innerBorder").c_str()));
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, (cutOutXPath + "/outerBorder").c_str()));
+    ASSERT_EQ(SUCCESS, tixiCreateElement(tixiHandle, cutOutXPath.c_str(), "cutOutProfileControlPoint"));
+    for (const char* border : {"innerBorder", "outerBorder"}) {
+        const std::string pointXPath = cutOutXPath + "/cutOutProfileControlPoint";
+        ASSERT_EQ(SUCCESS, tixiCreateElement(tixiHandle, pointXPath.c_str(), border));
+        const std::string borderXPath = pointXPath + "/" + border;
+        ASSERT_EQ(SUCCESS, tixiAddDoubleElement(tixiHandle, borderXPath.c_str(), "relHeight", relHeight, "%g"));
+        ASSERT_EQ(SUCCESS, tixiAddDoubleElement(tixiHandle, borderXPath.c_str(), "xsi", xsiNose, "%g"));
+    }
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+    ASSERT_TRUE(led.GetWingCutOut()->GetCutOutProfileControlPoint().is_initialized());
+
+    PNamedShape cutOut;
+    ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
+    ExpectOutlineThroughLEDPoint(cutOut->Shape(), led, led.GetOuterShape().GetInnerBorder(),
+                                 wing.GetWingCleanShape()->Shape(), xsiNose, relHeight);
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST_F(TiglControlSurfaceDeviceSimple, ledInnerShapePosition)
+{
+    // xsiTE of innerShape is relative to the chord of the parent
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    const auto& border = led.GetOuterShape().GetInnerBorder();
+    ASSERT_TRUE(border.GetInnerShape_choice1().is_initialized());
+    const auto& innerShape = *border.GetInnerShape_choice1();
+    // the rear point of the device lies between the leading edge of the wing and the trailing edge of the device
+    ASSERT_GT(innerShape.GetXsiTE(), 0.);
+    ASSERT_LT(innerShape.GetXsiTE(), border.getXsiTE());
+
+    ExpectOutlineThroughLEDPoint(led.GetFlapShape()->Shape(), led, border, wing.GetWingCleanShape()->Shape(),
+                                 innerShape.GetXsiTE(), innerShape.GetRelHeightTE());
 }
