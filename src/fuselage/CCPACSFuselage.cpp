@@ -33,6 +33,7 @@
 #include "Debugging.h"
 #include "CTiglCurveConnector.h"
 #include "CTiglMakeLoft.h"
+#include "CTiglRoundedSegmentsHelper.h"
 #include "CTiglBSplineAlgorithms.h"
 #include "CTiglTopoAlgorithms.h"
 #include "CCPACSDuctAssembly.h"
@@ -167,7 +168,7 @@ void CCPACSFuselage::SetParentUID(const boost::optional<std::string>& value)
 // Get section count
 int CCPACSFuselage::GetSectionCount() const
 {
-    return m_sections.GetSectionCount();
+    return static_cast<int>(m_sections.GetSectionCount());
 }
 
 // Returns the face that has a given fuselage section as its boundary
@@ -197,7 +198,7 @@ CCPACSFuselageSection& CCPACSFuselage::GetSection(int index)
 // Get segment count
 int CCPACSFuselage::GetSegmentCount() const
 {
-    return m_segments.GetSegmentCount();
+    return static_cast<int>(m_segments.GetSegmentCount());
 }
 
 // Returns the segment for a given index
@@ -252,8 +253,9 @@ void CCPACSFuselage::SetFaceTraits (PNamedShape loft) const
           nFacesAero-=1;
     }
 
-    // if we have a smooth surface, the whole fuslage is treatet as one segment
-    int nSegments = this->GetSegmentCount();
+    // a loft with rounded segments is not split at the sections,
+    // hence the whole fuselage is treated as one segment
+    int nSegments = GetRoundedSegments().get_value_or(false) ? 1 : this->GetSegmentCount();
 
     int facesPerSegment = nFacesAero/ nSegments;
 
@@ -302,6 +304,9 @@ void CCPACSFuselage::BuildCleanLoft(PNamedShape& cache) const
 
     lofter.setMakeSolid(true);
     lofter.setMakeSmooth(smooth);
+
+    // switch to the rounded segments algorithm, if requested
+    ConfigureRoundedSegmentsLoft(lofter, m_segments, GetRoundedSegments().get_value_or(false));
 
     TopoDS_Shape loftShape =  lofter.Shape();
 
