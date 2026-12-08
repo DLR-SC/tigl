@@ -15,6 +15,9 @@ Changes since last release
     MIT-licensed third-party components (`CheckedMutex.h`, QDarkStyleSheet); it is installed together
     with `LICENSE.txt` to `share/doc/tigl3`.
   - Updated README: installation instructions, fixed badges, removed outdated downloads section (#1477)
+  - Added `GetInnerHingePoint()` and `GetOuterHingePoint()` to `CCPACSTrailingEdgeDevice` and
+    `CCPACSLeadingEdgeDevice`, making the hinge line of control surfaces accessible from C++ and the
+    Python bindings
 
 - New API functions
 
