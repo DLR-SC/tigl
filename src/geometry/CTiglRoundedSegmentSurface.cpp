@@ -92,7 +92,7 @@ CTiglRoundedSegmentSurface::CTiglRoundedSegmentSurface(const std::vector<Handle(
     CTiglBSplineAlgorithms::matchDegree(m_profileCurves);
     m_profileCurves = CTiglBSplineAlgorithms::createCommonKnotsVectorCurve(m_profileCurves, 1e-14);
 
-    m_pole_matrix = TColgp_Array2OfPnt(1,m_profileCurves.size()+(m_profileCurves.size()-2)*6,1, (m_profileCurves[0]->NbPoles()));
+    m_pole_matrix = TColgp_Array2OfPnt(1, static_cast<Standard_Integer>(m_profileCurves.size()+(m_profileCurves.size()-2)*6), 1, m_profileCurves[0]->NbPoles());
     m_u_knots = TColStd_Array1OfReal(1,m_profileCurves[0]->NbKnots());
     m_v_knots = TColStd_Array1OfReal(1, m_pole_matrix.ColLength()-_v_degree+1);
     m_u_multiplicities = m_profileCurves[0]->Multiplicities();

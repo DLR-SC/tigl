@@ -50,7 +50,7 @@ void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segmen
         return;
     }
 
-    const int nSegments = segments.GetSegmentCount();
+    const int nSegments = static_cast<int>(segments.GetSegmentCount());
     std::vector<double> innerRoundingDistance;
     std::vector<double> outerRoundingDistance;
     innerRoundingDistance.reserve(nSegments);
