@@ -19,6 +19,7 @@
 
 #include "CTiglMakeLoft.h"
 #include "CTiglError.h"
+#include "CTiglLogging.h"
 
 #include <boost/optional.hpp>
 #include <vector>
@@ -32,7 +33,9 @@ namespace tigl
  * rounding distances stored in a CPACS segments container (wing, fuselage or duct segments).
  *
  * If roundedSegments is false, the lofter is left untouched and the default lofting
- * behavior applies. If it is true, the lofter is switched to the rounded segments algorithm.
+ * behavior applies. If any segment defines an inner or outer rounding distance in this case,
+ * a warning is logged, as the rounding distances have no effect unless roundedSegments is true.
+ * If roundedSegments is true, the lofter is switched to the rounded segments algorithm.
  * In this case, the rounding distances at all inner sections are required, i.e. the
  * outerRoundingDistance of segment i and the innerRoundingDistance of segment i+1 must be
  * given, must be greater than zero and must not exceed 1, as they are relative to the segment.
@@ -46,11 +49,25 @@ template <class SegmentsT>
 void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segments, bool roundedSegments)
 {
     lofter.setRoundedSegments(roundedSegments);
+    const int nSegments = static_cast<int>(segments.GetSegmentCount());
+
     if (!roundedSegments) {
+        // Print a warning if there are segments that define rounding distances but the attribute is not set for the parent
+        std::string segmentsWithDistances;
+        for (int i = 1; i <= nSegments; ++i) {
+            const auto& segment = segments.GetSegment(i);
+            if (segment.GetInnerRoundingDistance() || segment.GetOuterRoundingDistance()) {
+                segmentsWithDistances += (segmentsWithDistances.empty() ? "\"" : ", \"") + segment.GetUID() + "\"";
+            }
+        }
+        if (!segmentsWithDistances.empty()) {
+            LOG(WARNING) << "Rounding distances are defined for segment(s) " << segmentsWithDistances
+                         << ", but the attribute roundedSegments of the parent object is not set to true. "
+                         << "The rounding distances are ignored and the segments are not rounded.";
+        }
         return;
     }
 
-    const int nSegments = static_cast<int>(segments.GetSegmentCount());
     std::vector<double> innerRoundingDistance;
     std::vector<double> outerRoundingDistance;
     innerRoundingDistance.reserve(nSegments);

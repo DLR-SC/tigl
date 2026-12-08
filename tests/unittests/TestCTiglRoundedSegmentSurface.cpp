@@ -2,6 +2,7 @@
 #include "CTiglRoundedSegmentSurface.h"
 #include "Debugging.h"
 #include "test.h"
+#include "testUtils.h"
 #include "tigl.h"
 #include "tiglcommonfunctions.h"
 #include "tixi.h"
@@ -12,6 +13,7 @@
 #include "CTiglError.h"
 #include "CCPACSConfigurationManager.h"
 #include "CCPACSWing.h"
+#include "CCPACSWingSegment.h"
 
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepCheck_Analyzer.hxx>
@@ -452,4 +454,47 @@ TEST(TestCTiglRoundedSegmentSurface, roundedWingDistanceSumExceedsOneThrows)
         EXPECT_NE(std::string(err.what()).find(segmentUID), std::string::npos) << err.what();
         EXPECT_NE(std::string(err.what()).find("must not exceed 1"), std::string::npos) << err.what();
     }
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundingDistancesWithoutRoundedSegmentsWarn)
+{
+    // roundedSegments="false", but the segments still define rounding distances
+    RoundedSegmentsConfig notRounded(roundedFuselageFile, [](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiAddTextAttribute(tixi, roundedFuselagePath, "roundedSegments", "false"));
+    });
+
+    CaptureTiGLLog log{TILOG_WARNING};
+    notRounded.Config().GetFuselage(1).GetLoft();
+    std::string output = log.log();
+
+    EXPECT_NE(output.find("roundedSegments"), std::string::npos) << output;
+    EXPECT_NE(output.find("segmentD150_Fuselage_1Segment3ID"), std::string::npos) << output;
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundingDistancesWithoutRoundedSegmentsAttributeWarn)
+{
+    // the roundedSegments attribute is missing, but the segments define rounding distances
+    const char* filename = "TestData/simpletest-roundedSegmentSurface2.cpacs.xml";
+    RoundedSegmentsConfig notRounded(filename, [](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiRemoveAttribute(tixi, "/cpacs/vehicles/aircraft/model/wings/wing[1]", "roundedSegments"));
+    });
+    ASSERT_FALSE(notRounded.Config().GetWing(1).GetRoundedSegments().get_value_or(false));
+
+    CaptureTiGLLog log{TILOG_WARNING};
+    notRounded.Config().GetWing(1).GetLoft();
+    std::string output = log.log();
+
+    EXPECT_NE(output.find("roundedSegments"), std::string::npos) << output;
+    EXPECT_NE(output.find(notRounded.Config().GetWing(1).GetSegment(2).GetUID()), std::string::npos) << output;
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundedSegmentsDoNotWarnAboutDistances)
+{
+    RoundedSegmentsConfig rounded(roundedFuselageFile);
+
+    CaptureTiGLLog log{TILOG_WARNING};
+    rounded.Config().GetFuselage(1).GetLoft();
+    std::string output = log.log();
+
+    EXPECT_EQ(output.find("is not set to true"), std::string::npos) << output;
 }
