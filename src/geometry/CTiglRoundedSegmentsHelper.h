@@ -28,6 +28,9 @@
 namespace tigl
 {
 
+/// Rounding distance used at an inner section, if the segment does not define it (see CPACS schema)
+const double defaultRoundingDistance = 0.1;
+
 /**
  * @brief Configures a lofter for the rounded segments lofting algorithm, using the
  * rounding distances stored in a CPACS segments container (wing, fuselage or duct segments).
@@ -36,14 +39,15 @@ namespace tigl
  * behavior applies. If any segment defines an inner or outer rounding distance in this case,
  * a warning is logged, as the rounding distances have no effect unless roundedSegments is true.
  * If roundedSegments is true, the lofter is switched to the rounded segments algorithm.
- * In this case, the rounding distances at all inner sections are required, i.e. the
- * outerRoundingDistance of segment i and the innerRoundingDistance of segment i+1 must be
- * given, must be greater than zero and must not exceed 1, as they are relative to the segment.
+ * In this case, the rounding distances at all inner sections are used, i.e. the
+ * outerRoundingDistance of segment i and the innerRoundingDistance of segment i+1.
+ * If one of them is not given, defaultRoundingDistance is used instead. Given values must be
+ * greater than zero and must not exceed 1, as they are relative to the segment.
  * For each segment, the sum of both distances must not exceed 1 either, otherwise the surface
  * would fold back onto itself. The innerRoundingDistance of the first segment and the
  * outerRoundingDistance of the last segment lie at the ends of the loft and are not used.
  *
- * @throws CTiglError if a required rounding distance is missing or invalid.
+ * @throws CTiglError if a rounding distance is invalid.
  */
 template <class SegmentsT>
 void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segments, bool roundedSegments)
@@ -73,11 +77,12 @@ void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segmen
     innerRoundingDistance.reserve(nSegments);
     outerRoundingDistance.reserve(nSegments);
 
-    auto requireDistance = [](const boost::optional<double>& value, const std::string& segmentUID,
-                              const std::string& name) {
+    auto getDistance = [](const boost::optional<double>& value, const std::string& segmentUID,
+                          const std::string& name) {
         if (!value) {
-            throw CTiglError("Rounded segments are enabled, but the " + name + " of segment \"" + segmentUID +
-                             "\" is missing. It is required at all inner sections.");
+            LOG(INFO) << "The " << name << " of segment \"" << segmentUID << "\" is not given. "
+                      << "Using the default value of " << defaultRoundingDistance << ".";
+            return defaultRoundingDistance;
         }
         if (*value <= 0. || *value > 1.) {
             throw CTiglError("Rounded segments are enabled, but the " + name + " of segment \"" + segmentUID +
@@ -90,8 +95,8 @@ void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segmen
     for (int i = 1; i <= nSegments; ++i) {
         const auto& segment = segments.GetSegment(i);
         // the ends of the loft are not rounded
-        double inner = i == 1 ? 0. : requireDistance(segment.GetInnerRoundingDistance(), segment.GetUID(), "innerRoundingDistance");
-        double outer = i == nSegments ? 0. : requireDistance(segment.GetOuterRoundingDistance(), segment.GetUID(), "outerRoundingDistance");
+        double inner = i == 1 ? 0. : getDistance(segment.GetInnerRoundingDistance(), segment.GetUID(), "innerRoundingDistance");
+        double outer = i == nSegments ? 0. : getDistance(segment.GetOuterRoundingDistance(), segment.GetUID(), "outerRoundingDistance");
 
         // otherwise the blending regions of the segment overlap and the surface folds back onto itself
         if (inner + outer > 1.) {

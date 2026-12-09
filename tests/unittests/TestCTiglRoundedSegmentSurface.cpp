@@ -10,6 +10,7 @@
 #include "CCPACSConfigurationManager.h"
 
 #include "CTiglMakeLoft.h"
+#include "CTiglRoundedSegmentsHelper.h"
 #include "CTiglError.h"
 #include "CCPACSConfigurationManager.h"
 #include "CCPACSWing.h"
@@ -312,19 +313,58 @@ TEST(TestCTiglRoundedSegmentSurface, roundedFuselageFaceTraits)
     EXPECT_NE(std::find(names.begin(), names.end(), loft->Name()), names.end());
 }
 
-TEST(TestCTiglRoundedSegmentSurface, roundedFuselageMissingDistanceThrows)
+TEST(TestCTiglRoundedSegmentSurface, roundedFuselageMissingDistanceUsesDefault)
 {
+    const std::string distancePath = std::string(roundedFuselagePath) + "/segments/segment[2]/innerRoundingDistance";
+
+    // the innerRoundingDistance of the second segment is missing -> the default is used
+    RoundedSegmentsConfig missing(roundedFuselageFile, [&](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, distancePath.c_str()));
+    });
+    // the same distance, explicitly set to the default value
+    RoundedSegmentsConfig explicitDefault(roundedFuselageFile, [&](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, distancePath.c_str(), tigl::defaultRoundingDistance, "%g"));
+    });
+
+    TopoDS_Shape missingLoft = missing.Config().GetFuselage(1).GetLoft()->Shape();
+    TopoDS_Shape explicitLoft = explicitDefault.Config().GetFuselage(1).GetLoft()->Shape();
+    ASSERT_TRUE(BRepCheck_Analyzer(missingLoft).IsValid());
+
+    // both lofts must be identical
+    EXPECT_NEAR(Volume(missingLoft), Volume(explicitLoft), 1e-9 * Volume(explicitLoft));
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundedFuselageAllDistancesMissing)
+{
+    // no rounding distances at all -> the default is used at all inner sections
     RoundedSegmentsConfig rounded(roundedFuselageFile, [](TixiDocumentHandle tixi) {
-        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (std::string(roundedFuselagePath) +
-                                                    "/segments/segment[2]/innerRoundingDistance").c_str()));
+        const std::string segments = std::string(roundedFuselagePath) + "/segments";
+        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segments + "/segment[1]/outerRoundingDistance").c_str()));
+        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segments + "/segment[2]/innerRoundingDistance").c_str()));
+    });
+
+    TopoDS_Shape loft = rounded.Config().GetFuselage(1).GetLoft()->Shape();
+    ASSERT_TRUE(BRepCheck_Analyzer(loft).IsValid());
+    EXPECT_GT(Volume(loft), 0.);
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundedWingDefaultDistanceSumExceedsOneThrows)
+{
+    // the middle segment of this wing has an inner and an outer rounding distance
+    const char* filename = "TestData/simpletest-roundedSegmentSurface2.cpacs.xml";
+    const std::string segmentPath = "/cpacs/vehicles/aircraft/model/wings/wing[1]/segments/segment[2]";
+
+    // a missing innerRoundingDistance defaults to 0.1, the given 0.95 -> sum 1.05 > 1
+    RoundedSegmentsConfig rounded(filename, [&](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segmentPath + "/innerRoundingDistance").c_str()));
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segmentPath + "/outerRoundingDistance").c_str(), 0.95, "%g"));
     });
     try {
-        rounded.Config().GetFuselage(1).GetLoft();
-        FAIL() << "Expected a CTiglError due to the missing innerRoundingDistance";
+        rounded.Config().GetWing(1).GetLoft();
+        FAIL() << "Expected a CTiglError, as the default and the given rounding distance sum up to more than 1";
     }
     catch (const tigl::CTiglError& err) {
-        EXPECT_NE(std::string(err.what()).find("innerRoundingDistance"), std::string::npos) << err.what();
-        EXPECT_NE(std::string(err.what()).find("segmentD150_Fuselage_1Segment3ID"), std::string::npos) << err.what();
+        EXPECT_NE(std::string(err.what()).find("must not exceed 1"), std::string::npos) << err.what();
     }
 }
 
