@@ -84,6 +84,22 @@ public:
     TopoDS_Wire borderSimpleLeadingEdgeDevice(double xsiTEUpper, double xsiTELower);
 
     /**
+     * @brief Border of a spoiler: a wedge below the upper skin.
+     *
+     * The wedge is bounded by
+     *  - the upper skin between the device leading edge (xsi=1) and trailing edge (xsi=0),
+     *  - a front face that drops from the upper skin at xsi=1 down to relHeightLE,
+     *  - a straight lower side from that point to the upper skin at xsi=0.
+     *
+     * The wire is closed above the upper skin, so that intersecting the loft of these
+     * wires with the wing leaves exactly the wedge.
+     *
+     * @param relHeightLE Height of the lowest point of the front face, relative to the
+     * local airfoil height at the device leading edge (0 = lower skin, 1 = upper skin)
+     */
+    TopoDS_Wire borderSpoiler(double relHeightLE);
+
+    /**
      * @brief Computes a border that spans the whole wing, i.e. for canard style flaps
      * @return
      */

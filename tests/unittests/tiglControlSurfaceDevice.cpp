@@ -49,6 +49,9 @@
 #include <utility>
 #include <vector>
 
+#include <string>
+#include <vector>
+
 using namespace std;
 
 /******************************************************************************/
@@ -142,7 +145,8 @@ TEST_F(TiglControlSurfaceDevice, tiglGetControlSurfaceCount)
     ASSERT_EQ(TIGL_UID_ERROR, tiglGetControlSurfaceCount(tiglHandle, "rmplstlzchn", &numDevicesPtr));
     ASSERT_EQ(TIGL_NOT_FOUND, tiglGetControlSurfaceCount(-1, "D150_VAMP_W1_CompSeg1", &numDevicesPtr));
     ASSERT_EQ(TIGL_SUCCESS, tiglGetControlSurfaceCount(tiglHandle, "D150_VAMP_W1_CompSeg1", &numDevicesPtr));
-    ASSERT_EQ(numDevicesPtr, 6);
+    // 3 trailing edge devices, 3 leading edge devices and 5 spoilers
+    ASSERT_EQ(numDevicesPtr, 11);
 }
 
 TEST_F(TiglControlSurfaceDevice, tiglGetTrailingEdgeDeviceUID)
@@ -179,6 +183,63 @@ TEST_F(TiglControlSurfaceDevice, tiglGetLeadingEdgeDeviceUID)
     ASSERT_STREQ(uid1, "D150_VAMP_W1_CompSeg1_innerLED");
     ASSERT_STREQ(uid2, "D150_VAMP_W1_CompSeg1_outerLED1");
     ASSERT_STREQ(uid3, "D150_VAMP_W1_CompSeg1_outerLED2");
+}
+
+TEST_F(TiglControlSurfaceDevice, tiglGetLeadingEdgeDeviceUID_noLeadingEdgeDevices)
+{
+    // D150_VAMP_HL1_CompSeg1 has control surfaces, but no leadingEdgeDevices element
+    char* uid = nullptr;
+    ASSERT_EQ(TIGL_INDEX_ERROR, tiglGetLeadingEdgeDeviceUID(tiglHandle, "D150_VAMP_HL1_CompSeg1", 1, &uid));
+}
+
+TEST(TiglControlSurfaceDeviceMissing, tiglGetTrailingEdgeDeviceUID_noTrailingEdgeDevices)
+{
+    // remove the trailingEdgeDevices element, but keep the other control surfaces
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/CPACS_30_aircraft_flaps.xml", &tixiHandle));
+    ASSERT_EQ(SUCCESS, tixiRemoveElement(tixiHandle, "/cpacs/vehicles/aircraft/model/wings/wing[1]/componentSegments/"
+                                                     "componentSegment[1]/controlSurfaces/trailingEdgeDevices"));
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "D150_VAMP", &tiglHandle));
+
+    char* uid = nullptr;
+    EXPECT_EQ(TIGL_INDEX_ERROR, tiglGetTrailingEdgeDeviceUID(tiglHandle, "D150_VAMP_W1_CompSeg1", 1, &uid));
+
+    tiglCloseCPACSConfiguration(tiglHandle);
+    tixiCloseDocument(tixiHandle);
+}
+
+TEST_F(TiglControlSurfaceDevice, tiglGetControlSurfaceUID)
+{
+    const char* cs = "D150_VAMP_W1_CompSeg1";
+    char* uid      = nullptr;
+    ASSERT_EQ(TIGL_NULL_POINTER, tiglGetControlSurfaceUID(tiglHandle, cs, 1, NULL));
+    ASSERT_EQ(TIGL_UID_ERROR, tiglGetControlSurfaceUID(tiglHandle, "rmplstlzchn", 1, &uid));
+    ASSERT_EQ(TIGL_NOT_FOUND, tiglGetControlSurfaceUID(-1, cs, 1, &uid));
+    ASSERT_EQ(TIGL_INDEX_ERROR, tiglGetControlSurfaceUID(tiglHandle, cs, 0, &uid));
+
+    // the index runs over trailing edge devices, leading edge devices and spoilers, in this order
+    std::vector<std::string> expected;
+    char* expectedUid = nullptr;
+    for (int i = 1; tiglGetTrailingEdgeDeviceUID(tiglHandle, cs, i, &expectedUid) == TIGL_SUCCESS; ++i) {
+        expected.push_back(expectedUid);
+    }
+    for (int i = 1; tiglGetLeadingEdgeDeviceUID(tiglHandle, cs, i, &expectedUid) == TIGL_SUCCESS; ++i) {
+        expected.push_back(expectedUid);
+    }
+    for (int i = 1; tiglGetSpoilerUID(tiglHandle, cs, i, &expectedUid) == TIGL_SUCCESS; ++i) {
+        expected.push_back(expectedUid);
+    }
+
+    int count = 0;
+    ASSERT_EQ(TIGL_SUCCESS, tiglGetControlSurfaceCount(tiglHandle, cs, &count));
+    ASSERT_EQ(11, count);
+    ASSERT_EQ(static_cast<size_t>(count), expected.size());
+    for (int i = 1; i <= count; ++i) {
+        ASSERT_EQ(TIGL_SUCCESS, tiglGetControlSurfaceUID(tiglHandle, cs, i, &uid));
+        EXPECT_EQ(expected[i - 1], uid) << "index " << i;
+    }
+    EXPECT_EQ(TIGL_INDEX_ERROR, tiglGetControlSurfaceUID(tiglHandle, cs, count + 1, &uid));
 }
 
 TEST_F(TiglControlSurfaceDevice, tiglGetControlSurfaceType)

@@ -1765,6 +1765,7 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglWingGetMAC(TiglCPACSConfigurationHandle cp
 /**
 * @brief Returns the number of control surfaces belonging to a component segment.
 *
+* Trailing edge devices, leading edge devices and spoilers are counted.
 *
 * @param[in]  cpacsHandle             Handle for the CPACS configuration
 * @param[in]  componentSegmentUID     UID of the componentSegment
@@ -1782,8 +1783,13 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceCount(TiglCPACSConfigurat
                                                              int * numControlSurfaces);
 
 /**
-* @brief ths function is deprecated and only works for trailing edge devices. Use the new function 'tiglGetTrailingEdgeDeviceUID' instead.
+* @brief Returns the UID of a control surface given its index in a component segment.
 *
+* The index runs over all control surfaces counted by tiglGetControlSurfaceCount: first the
+* trailing edge devices, then the leading edge devices, then the spoilers.
+*
+* This function is deprecated. Use tiglGetTrailingEdgeDeviceUID, tiglGetLeadingEdgeDeviceUID or
+* tiglGetSpoilerUID instead.
 *
 * @param[in]  cpacsHandle             Handle for the CPACS configuration
 * @param[in]  componentSegmentUID     UID of the componentSegment
@@ -1817,7 +1823,7 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetControlSurfaceUID(TiglCPACSConfiguratio
 *   - TIGL_NOT_FOUND if no configuration was found for the given handle
 *   - TIGL_UID_ERROR if the component segment does not exist
 *   - TIGL_NULL_POINTER if either the componentSegmentUID or TrailingEdgeDeviceUID are NULL pointers
-*   - TIGL_INDEX_ERROR if the trailing edge device index is invalid
+*   - TIGL_INDEX_ERROR if the trailing edge device index is invalid, or the component segment has no trailing edge devices
 *   - TIGL_ERROR if some other error occurred
 */
 TIGL_COMMON_EXPORT TiglReturnCode tiglGetTrailingEdgeDeviceUID(TiglCPACSConfigurationHandle cpacsHandle,
@@ -1839,13 +1845,35 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglGetTrailingEdgeDeviceUID(TiglCPACSConfigur
 *   - TIGL_NOT_FOUND if no configuration was found for the given handle
 *   - TIGL_UID_ERROR if the component segment does not exist
 *   - TIGL_NULL_POINTER if either the componentSegmentUID or LeadingEdgeDeviceUID are NULL pointers
-*   - TIGL_INDEX_ERROR if the leading edge device index is invalid
+*   - TIGL_INDEX_ERROR if the leading edge device index is invalid, or the component segment has no leading edge devices
 *   - TIGL_ERROR if some other error occurred
 */
 TIGL_COMMON_EXPORT TiglReturnCode tiglGetLeadingEdgeDeviceUID(TiglCPACSConfigurationHandle cpacsHandle,
                                                           const char * componentSegmentUID,
                                                           int LeadingEdgeDeviceIndex,
                                                           char ** LeadingEdgeDeviceUID);
+
+/**
+* @brief Returns the UID of a spoiler given its index in a component segment.
+*
+*
+* @param[in]  cpacsHandle             Handle for the CPACS configuration
+* @param[in]  componentSegmentUID     UID of the componentSegment
+* @param[in]  spoilerIndex            Index of the spoiler, starting at 1
+* @param[out] spoilerUID              UID of the spoiler
+*
+* @return
+*   - TIGL_SUCCESS if no error occurred
+*   - TIGL_NOT_FOUND if no configuration was found for the given handle
+*   - TIGL_UID_ERROR if the component segment does not exist
+*   - TIGL_NULL_POINTER if either the componentSegmentUID or spoilerUID are NULL pointers
+*   - TIGL_INDEX_ERROR if the spoiler index is invalid, or the component segment has no spoilers
+*   - TIGL_ERROR if some other error occurred
+*/
+TIGL_COMMON_EXPORT TiglReturnCode tiglGetSpoilerUID(TiglCPACSConfigurationHandle cpacsHandle,
+                                                    const char * componentSegmentUID,
+                                                    int spoilerIndex,
+                                                    char ** spoilerUID);
 
 /**
 * @brief Returns the type of a control surface given its UID.

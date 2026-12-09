@@ -87,6 +87,13 @@
 // rename file methods to python pep8 style
 %rename("%(undercase)s", %$isfunction) "";
 
+// CCPACSTransformation::getRotation() and getScaling() (returning a CTiglPoint) would hide the
+// generated GetRotation() and GetScaling() (returning the CPACS point), since both are renamed to
+// get_rotation and get_scaling. Keep these names for the helpers and expose the generated getters
+// as get_rotation_point and get_scaling_point.
+%rename(get_rotation_point) tigl::generated::CPACSTransformation::GetRotation;
+%rename(get_scaling_point) tigl::generated::CPACSTransformation::GetScaling;
+
 %template(CPointContainer) std::vector<gp_Pnt>;
 %template(BSplineCurveList) std::vector<Handle(Geom_BSplineCurve)>;
 %template(BSplineSurfaceList) std::vector<Handle(Geom_BSplineSurface)>;

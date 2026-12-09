@@ -19,6 +19,9 @@
 #include "CCPACSControlSurfaces.h"
 #include "CCPACSTrailingEdgeDevice.h"
 #include "CCPACSLeadingEdgeDevice.h"
+#include "CCPACSSpoiler.h"
+#include "CTiglError.h"
+#include "CTiglLogging.h"
 
 namespace tigl
 {
@@ -36,6 +39,9 @@ size_t CCPACSControlSurfaces::ControlSurfaceCount() const
     }
     if (GetLeadingEdgeDevices()) {
         count += GetLeadingEdgeDevices()->GetLeadingEdgeDevices().size();
+    }
+    if (GetSpoilers()) {
+        count += GetSpoilers()->GetSpoilers().size();
     }
 
     return count;
@@ -63,6 +69,22 @@ void CCPACSControlSurfaces::GetControlSurfaceCutOutShapes(ListPNamedShape& cutou
             LeadingEdgeDevice.GetLoft();
         }
     }
+    // A spoiler that cannot be built is skipped instead of failing the whole wing
+    if (GetSpoilers()) {
+        for (const auto& spoiler : GetSpoilers()->GetSpoilers()) {
+            try {
+                PNamedShape cutout = spoiler->GetCutOutShape();
+
+                // trigger build of the spoiler
+                spoiler->GetLoft();
+
+                cutoutShapes.push_back(cutout);
+            }
+            catch (const CTiglError& err) {
+                LOG(WARNING) << "Skipping spoiler " << spoiler->GetUID() << ": " << err.what();
+            }
+        }
+    }
 }
 
 void CCPACSControlSurfaces::GetFlapsShapes(ListPNamedShape& flapsAndWingShapes) const
@@ -83,6 +105,17 @@ void CCPACSControlSurfaces::GetFlapsShapes(ListPNamedShape& flapsAndWingShapes) 
             const auto& LeadingEdgeDevice = *LED.at(led_index);
             auto LEDShape                 = LeadingEdgeDevice.GetTransformedFlapShape();
             flapsAndWingShapes.push_back(LEDShape);
+        }
+    }
+    // Spoilers are not subtracted from the trailing edge devices they may overlap,
+    // see CCPACSSpoiler. A spoiler that cannot be built is skipped, as in GetControlSurfaceCutOutShapes.
+    if (GetSpoilers()) {
+        for (const auto& spoiler : GetSpoilers()->GetSpoilers()) {
+            try {
+                flapsAndWingShapes.push_back(spoiler->GetTransformedFlapShape());
+            }
+            catch (const CTiglError&) {
+            }
         }
     }
 }

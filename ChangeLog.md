@@ -19,10 +19,20 @@ Changes since last release
   - Added `GetInnerHingePoint()` and `GetOuterHingePoint()` to `CCPACSTrailingEdgeDevice` and
     `CCPACSLeadingEdgeDevice`, making the hinge line of control surfaces accessible from C++ and the
     Python bindings
+  - Support spoilers (`controlSurfaces/spoilers/spoiler`) ([#1494](https://github.com/DLR-SC/tigl/issues/1494)):
+    spoilers are built as a wedge below the upper skin, cut out of the wing, deflected along their
+    path like trailing edge devices, and available in the C API, the Python bindings and TiGLCreator.
+    - A missing `relHeightLE` defaults to 0.5, since CPACS defines no default.
+    - A `wingCutOut` of a spoiler is ignored with a warning; the spoiler itself is cut out of the wing.
+    - A `leadingEdgeShape` on a spoiler border is not supported and logs an error; `airfoil` borders are supported.
+    - Spoilers are not subtracted from the flaps behind them. If both overlap, the flap needs a `leadingEdgeShape`.
+    - `tiglGetControlSurfaceCount` now counts spoilers too. For the D150 test files, the count of
+      `D150_VAMP_W1_CompSeg1` changes from 6 to 11 (3 trailing edge devices, 3 leading edge devices, 5 spoilers).
 
 - New API functions
 
   - `tiglGetCPACSVersion`: Returns the CPACS version TiGL is built against ([#1486](https://github.com/DLR-SC/tigl/issues/1486))
+  - `tiglGetSpoilerUID`: Returns the UID of a spoiler given its index in a component segment ([#1494](https://github.com/DLR-SC/tigl/issues/1494))
 
 - TiGLCreator
 
@@ -56,6 +66,17 @@ Changes since last release
   - Fix the thickness scaling of a control surface contour (`contourReferenceType`): `scalZ` is a
     fraction of the chord of the border, not a length in metres.
   - Fix the direction of a cross beam strut ([#1459](https://github.com/DLR-SC/tigl/pull/1459)): `angleX` is now measured from the +z-axis about the x-axis, as defined in CPACS and consistent with `referenceAngle` (previously from the −y-axis). This changes the strut orientation of existing CPACS files; without `angleX`, struts are now vertical.
+  - Fix a crash in `tiglGetTrailingEdgeDeviceUID` and `tiglGetLeadingEdgeDeviceUID` when the component
+    segment has control surfaces, but no trailing or leading edge devices. They now return `TIGL_INDEX_ERROR`.
+  - Fix `tiglGetControlSurfaceUID`: it accepted indices up to the number of all control surfaces, but only
+    looked up trailing edge devices, and failed with `TIGL_ERROR` for larger indices. The index now runs over
+    trailing edge devices, leading edge devices and spoilers, in this order, like `tiglGetControlSurfaceCount`.
+  - Fix generated getters hidden in the internal Python bindings: SWIG renamed helper getters like `getXsiLE()`
+    and generated getters like `GetXsiLE()` both to `get_xsi_le`, so the generated one was unreachable. The
+    helpers keep their names; the generated getters of the control surface borders are now available as
+    `get_eta_le_iso_line()`, `get_eta_te_iso_line()`, `get_xsi_le_iso_line()` and `get_xsi_te_iso_line()`, and
+    `CCPACSTransformation.GetRotation()`/`GetScaling()` as `get_rotation_point()`/`get_scaling_point()`. The outer
+    shapes of trailing and leading edge devices are now wrapped as well, so that their borders are reachable.
 
 Version 3.5.0
 -------------
