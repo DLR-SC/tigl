@@ -7,6 +7,7 @@ Changes since last release
 - General changes
 
   - Add new lofting algorithm to create wings, fuselages and ducts with rounded segments, enabled via the new `roundedSegments` attribute and the `innerRoundingDistance`/`outerRoundingDistance` segment elements ([#1284](https://github.com/DLR-SC/tigl/issues/1284))
+  - Support ducts and fuel tanks in rotorcraft models ([#1464](https://github.com/DLR-SC/tigl/issues/1464), [#1465](https://github.com/DLR-SC/tigl/issues/1465))
   - Aligned all internal CPACS files to new way of storing CPACS files versions ([#1484](https://github.com/DLR-SC/tigl/issues/1484)).
   - Compare CPACS header's version and versionInfo's attribute version semantically, not by string comparison (1 equals 1.0 equals 1.0.0).
   - Updated the author list in `.zenodo.json` and added a `CITATION.cff` file, including a CI check that keeps both in sync
