@@ -40,6 +40,7 @@ Changes since last release
 
 - Fixes
 
+  - Fix the jump in flap deflection on rotated wings ([#1497](https://github.com/DLR-SC/tigl/issues/1497))
   - Fixes for leading edge devices ([#1490](https://github.com/DLR-SC/tigl/issues/1490)):
     - Support leading edge device borders that define neither `innerShape`, `leadingEdgeShape` nor `airfoil` (all optional in CPACS). Such a device now gets a straight, blunt trailing edge instead of raising an error. If `xsiTEUpper` and `xsiTELower` differ, the trailing edge is inclined accordingly.
     - Fix the position of the trailing edge of a leading edge device with `innerShape`: `xsiTEUpper`/`xsiTELower` (or `xsiTE`) are relative to the chord of the parent, but were used as if they were relative to the device. The device's trailing edge was therefore placed too far forward, e.g. at 0.9 × 0.1 = 0.09 instead of 0.1. **This changes the geometry of existing leading edge devices with `innerShape`** and of their wing cut-outs.
