@@ -47,6 +47,7 @@
 #include <gp_Lin.hxx>
 #include <algorithm>
 #include <utility>
+#include <tuple>
 #include <vector>
 
 using namespace std;
@@ -702,4 +703,80 @@ TEST_F(TiglControlSurfaceDeviceSimple, ledInnerShapePosition)
 
     ExpectOutlineThroughLEDPoint(led.GetFlapShape()->Shape(), led, border, wing.GetWingCleanShape()->Shape(),
                                  innerShape.GetXsiTE(), innerShape.GetRelHeightTE());
+}
+
+namespace
+{
+// Opens simpletest-flaps with all hinge translations of FlapOuter removed and applies the given modification
+// (xpath relative to the uid, value). Returns the flap transformation and hinge points at full deflection (30 deg).
+void GetFlapOuterDeflection(const std::vector<std::tuple<std::string, std::string, double>>& modifications,
+                            gp_Trsf& flapTransform, gp_Pnt& innerHinge, gp_Pnt& outerHinge)
+{
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    auto update = [&](const std::string& uid, const std::string& path, double value) {
+        char* xpath = nullptr;
+        ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, uid.c_str(), &xpath));
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (std::string(xpath) + path).c_str(), value, "%g"));
+    };
+    for (const char* coord : {"/x", "/z"}) {
+        update("FlapOuter_innerHingeTranslation2", coord, 0.);
+        update("FlapOuter_outerHingeTranslation2", coord, 0.);
+    }
+    for (const auto& mod : modifications) {
+        update(std::get<0>(mod), std::get<1>(mod), std::get<2>(mod));
+    }
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(config.GetWing(1).GetComponentSegment(1));
+    auto& ted = componentSegment.GetControlSurfaces()->GetTrailingEdgeDevices()->GetTrailingEdgeDevice("FlapOuter");
+    ted.SetControlParameter(ted.GetMaxControlParameter());
+    flapTransform = ted.GetFlapTransform();
+    innerHinge    = ted.GetInnerHingePoint();
+    outerHinge    = ted.GetOuterHingePoint();
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+} // namespace
+
+TEST(TiglControlSurfaceDeviceTED, hingeLineRotationIsRightHandedAroundHingeLine)
+{
+    // CPACS: hingeLineRotation is a positive rotation around the hinge line, heading from the inner to the outer
+    // hinge point. This must hold independently of the orientation of the hinge line in space. Previously, the
+    // direction of the deflection flipped when the hinge line crossed the global x-z-plane (e.g. for a VTP rotated
+    // by 89 vs. 91 degrees).
+    std::vector<std::pair<std::string, std::vector<std::tuple<std::string, std::string, double>>>> cases;
+    for (double angle : {0., 30., 89., 90., 91., 150., 180., -89., -91.}) {
+        cases.push_back({"wing rotation x = " + std::to_string(angle),
+                         {std::make_tuple("Wing_transformation1_rotation1", "/x", angle)}});
+        cases.push_back({"positioning dihedral = " + std::to_string(angle),
+                         {std::make_tuple("Wing_positioning2", "/dihedralAngle", angle),
+                          std::make_tuple("Wing_positioning3", "/dihedralAngle", angle)}});
+    }
+    // hinge line heading in -y direction
+    cases.push_back({"wing rotation z = 180", {std::make_tuple("Wing_transformation1_rotation1", "/z", 180.)}});
+
+    for (const auto& c : cases) {
+        SCOPED_TRACE(c.first);
+        gp_Trsf flapTransform;
+        gp_Pnt innerHinge, outerHinge;
+        GetFlapOuterDeflection(c.second, flapTransform, innerHinge, outerHinge);
+
+        const gp_Ax1 hingeAxis(innerHinge, gp_Dir(gp_Vec(innerHinge, outerHinge)));
+        for (const gp_Pnt& p : {outerHinge.Translated(gp_Vec(1., 0., 0.)), innerHinge.Translated(gp_Vec(1., 0.5, 0.2))}) {
+            const gp_Pnt expected = p.Rotated(hingeAxis, 30. * M_PI / 180.);
+            EXPECT_NEAR(0., expected.Distance(p.Transformed(flapTransform)), 1e-8);
+        }
+    }
+
+    // for the unrotated wing, a positive deflection moves the trailing edge down (unchanged convention)
+    gp_Trsf flapTransform;
+    gp_Pnt innerHinge, outerHinge;
+    GetFlapOuterDeflection({}, flapTransform, innerHinge, outerHinge);
+    const gp_Pnt te = outerHinge.Translated(gp_Vec(1., 0., 0.));
+    EXPECT_LT(te.Transformed(flapTransform).Z(), te.Z() - 0.4);
 }

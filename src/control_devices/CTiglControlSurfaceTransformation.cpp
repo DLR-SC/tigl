@@ -94,9 +94,11 @@ CTiglControlSurfaceTransformation::CTiglControlSurfaceTransformation(gp_Pnt hing
     // transformation inverted
     transformationFromLocal = transformationToLocal.Inverted();
 
-    // rotation
+    // rotation: according to CPACS, a positive rotation around the hinge line heading from the inner to the
+    // outer hinge point (right hand rule). It is defined in global coordinates, because the handedness of the
+    // local coordinate system above depends on the sign of exV.Y()
     double alpha = ( rotationAlpha * M_PI ) / 180;
-    rotAlpha.SetRotation(gp_Ax1(gp_Pnt(0,0,0), gp_Dir(1,0,0)), -alpha);
+    rotAlpha.SetRotation(gp_Ax1(hingePoint1, gp_Dir(exV)), alpha);
 
     // rotation
     double rotThetaValue = - M_PI /2 + theta;
@@ -130,7 +132,7 @@ CTiglControlSurfaceTransformation::CTiglControlSurfaceTransformation(gp_Pnt hing
     */
 
     // calculating and applying the final transformation.
-    totalTransformation = translation * transformationFromLocal * rotPhi * rotTheta * rotAlpha /* * scale */ * transformationToLocal;
+    totalTransformation = translation * transformationFromLocal * rotPhi * rotTheta /* * scale */ * transformationToLocal * rotAlpha;
 }
 
 
