@@ -63,8 +63,12 @@ PNamedShape CTiglWingBuilder::BuildShape()
     CTiglMakeLoft lofter;
     lofter.setMakeSolid(true);
 
+    // The rounded segments algorithm ignores the guide curves. Like the loft without guide curves,
+    // it requires profiles split at the leading edge to distinguish the upper and lower wing surface.
+    const bool roundedSegments = _wing.GetRoundedSegments().get_value_or(false);
+
     for (int i=1; i <= segments.GetSegmentCount(); i++) {
-        const TopoDS_Shape& startWire = segments.GetSegment(i).GetInnerWire();
+        const TopoDS_Shape& startWire = segments.GetSegment(i).GetInnerWire(GLOBAL_COORDINATE_SYSTEM, UNMODIFIED_SHAPE, roundedSegments);
         if (hasBluntTE != segments.GetSegment(i).GetInnerConnection().GetProfile().HasBluntTE()) {
             throw CTiglError("Cannot mix profiles with blunt and sharp trailing edges in one wing.", TIGL_ERROR);
         }
@@ -72,14 +76,14 @@ PNamedShape CTiglWingBuilder::BuildShape()
 
     }
 
-    TopoDS_Wire endWire =  segments.GetSegment(segments.GetSegmentCount()).GetOuterWire();
+    TopoDS_Wire endWire =  segments.GetSegment(segments.GetSegmentCount()).GetOuterWire(GLOBAL_COORDINATE_SYSTEM, UNMODIFIED_SHAPE, roundedSegments);
     if (hasBluntTE != segments.GetSegment(segments.GetSegmentCount()).GetInnerConnection().GetProfile().HasBluntTE()) {
         throw CTiglError("Cannot mix profiles with blunt and sharp trailing edges in one wing.", TIGL_ERROR);
     }
     lofter.addProfiles(endWire);
 
     // switch to the rounded segments algorithm, if requested
-    ConfigureRoundedSegmentsLoft(lofter, segments, _wing.GetRoundedSegments().get_value_or(false));
+    ConfigureRoundedSegmentsLoft(lofter, segments, roundedSegments);
 
     // add guide curves
     lofter.addGuides(_wing.GetGuideCurveWires());
@@ -88,7 +92,8 @@ PNamedShape CTiglWingBuilder::BuildShape()
     std::string loftName = _wing.GetUID();
     std::string loftShortName = _wing.GetShortShapeName();
     PNamedShape loft(new CNamedShape(loftShape, loftName.c_str(), loftShortName.c_str()));
-    SetFaceTraits(_wing.GetGuideCurveStartParameters(), _wing.GetUID(), loft, hasBluntTE);
+    // the faces of a loft with rounded segments are not split at the guide curves
+    SetFaceTraits(roundedSegments ? std::vector<double>() : _wing.GetGuideCurveStartParameters(), _wing.GetUID(), loft, hasBluntTE);
     return loft;
 }
 

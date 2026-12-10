@@ -15,7 +15,7 @@ namespace tigl{
 namespace {
 
 // below this value, a rounding distance is treated as zero (no dummy profiles are inserted)
-const double roundingDistanceTolerance = 1e-6;
+static constexpr double roundingDistanceTolerance = 1e-6;
 
 std::string SegmentInfo(size_t iSeg)
 {
@@ -23,6 +23,16 @@ std::string SegmentInfo(size_t iSeg)
 }
 
 } // namespace
+
+bool CTiglRoundedSegmentSurface::IsZeroRoundingDistance(double roundingDistance)
+{
+    return roundingDistance <= roundingDistanceTolerance;
+}
+
+bool CTiglRoundedSegmentSurface::IsKink(double outerOfLeftSegment, double innerOfRightSegment)
+{
+    return IsZeroRoundingDistance(outerOfLeftSegment) || IsZeroRoundingDistance(innerOfRightSegment);
+}
 
 void CTiglRoundedSegmentSurface::ValidateRoundingDistances(size_t nProfiles,
                                                            const std::vector<double>& inner,
@@ -63,7 +73,7 @@ void CTiglRoundedSegmentSurface::ValidateRoundingDistances(size_t nProfiles,
 
     // all inner sections must be rounded on both sides
     for (size_t iSeg = 0; iSeg + 1 < nSegments; ++iSeg) {
-        if (outer[iSeg] <= roundingDistanceTolerance || inner[iSeg + 1] <= roundingDistanceTolerance) {
+        if (IsKink(outer[iSeg], inner[iSeg + 1])) {
             throw CTiglError("CTiglRoundedSegmentSurface: The outer rounding distance of " + SegmentInfo(iSeg)
                              + " and the inner rounding distance of " + SegmentInfo(iSeg + 1)
                              + " must be greater than zero.");

@@ -184,16 +184,6 @@ void CTiglMakeLoft::makeLoftWithRoundedSegments(){
                                + ") does not match the number of segments (" + std::to_string(profiles.size()-1) + ").");
     }
 
-    // with a single segment, there is no inner section to round
-    if (profiles.size() < 3) {
-        makeLoftWithoutGuides();
-        return;
-    }
-
-    // the ends of the loft are not rounded
-    m_innerRoundingDistance.front() = 0.;
-    m_outerRoundingDistance.back() = 0.;
-
     // check number of edges are all same
     std::vector<unsigned int> edgeCountPerProfile;
     for (const auto& profile : profiles) {
@@ -202,6 +192,19 @@ void CTiglMakeLoft::makeLoftWithRoundedSegments(){
     if (!AllSame(edgeCountPerProfile.begin(), edgeCountPerProfile.end())) {
         throw tigl::CTiglError("Number of edges not equal in CTiglMakeLoft");
     }
+
+    // A section with a rounding distance of zero on either side is not rounded, but forms a kink.
+    // The loft is split into separate parts at these sections. Each part is skinned on its own,
+    // its ends are not rounded. partBounds contains the first and last profile index of each part.
+    std::vector<size_t> partBounds = {0};
+    for (size_t iSection = 1; iSection + 1 < profiles.size(); ++iSection) {
+        if (tigl::CTiglRoundedSegmentSurface::IsKink(m_outerRoundingDistance[iSection - 1],
+                                                     m_innerRoundingDistance[iSection])) {
+            partBounds.push_back(iSection);
+        }
+    }
+    partBounds.push_back(profiles.size() - 1);
+    const size_t nParts = partBounds.size() - 1;
 
     TopoDS_Shell faces;
     BRep_Builder builder;
@@ -232,21 +235,37 @@ void CTiglMakeLoft::makeLoftWithRoundedSegments(){
             profileCurves.push_back(GetBSplineCurve(edge));
         }
 
-        // CHECK!!! MAYBE create a common knot vector for profileCurves
-    //    std::vector<Handle(Geom_BSplineCurve)> compatibleProfileCurves = tigl::CTiglBSplineAlgorithms::createCommonKnotsVectorCurve(profileCurves, 1e-14);
+        // skin each part of the loft separately
+        for (size_t iPart = 0; iPart < nParts; ++iPart) {
+            const size_t first = partBounds[iPart];
+            const size_t last = partBounds[iPart + 1];
+            std::vector<Handle(Geom_Curve)> partCurves(profileCurves.begin() + first, profileCurves.begin() + last + 1);
 
-        // skin the curves
-        tigl::CTiglRoundedSegmentSurface surfaceSkinner(profileCurves, m_innerRoundingDistance, m_outerRoundingDistance);
-        Handle(Geom_BSplineSurface) surface = surfaceSkinner.Surface();
+            Handle(Geom_BSplineSurface) surface;
+            if (partCurves.size() == 2) {
+                // a single segment with kinks at both ends: straight connection of the profiles
+                tigl::CTiglCurvesToSurface surfaceSkinner(partCurves);
+                surfaceSkinner.SetMaxDegree(1);
+                surface = surfaceSkinner.Surface();
+            }
+            else {
+                // the rounding distances of the segments of this part, the ends of the part are not rounded
+                std::vector<double> inner(m_innerRoundingDistance.begin() + first, m_innerRoundingDistance.begin() + last);
+                std::vector<double> outer(m_outerRoundingDistance.begin() + first, m_outerRoundingDistance.begin() + last);
+                inner.front() = 0.;
+                outer.back() = 0.;
 
-        // remember the profile parameters used for the skinning
+                tigl::CTiglRoundedSegmentSurface surfaceSkinner(partCurves, inner, outer);
+                surface = surfaceSkinner.Surface();
+            }
 
-        builder.Add(faces, BRepBuilderAPI_MakeFace(surface, 1e-6).Face());
+            builder.Add(faces, BRepBuilderAPI_MakeFace(surface, 1e-6).Face());
+        }
     }
-    _result = tigl::CTiglTopoAlgorithms::CutShellAtUVParameters(faces, {}, vparams);
 
-    // make sure the order is the same as for the COONS Patch algorithm
-    _result = ResortFaces(_result, nEdgesPerProfile, static_cast<int>(vparams.size()-1));
+    // make sure the order is the same as for the COONS Patch algorithm,
+    // i.e. all faces of the first part, then all faces of the second part, ...
+    _result = ResortFaces(faces, nEdgesPerProfile, static_cast<int>(nParts));
     _result = tigl::CTiglTopoAlgorithms::CutShellAtKinks(_result);
     CloseShape();
 }

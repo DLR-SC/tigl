@@ -258,9 +258,10 @@ void CCPACSFuselage::SetFaceTraits (PNamedShape loft) const
           nFacesAero-=1;
     }
 
-    // a loft with rounded segments is not split at the sections,
-    // hence the whole fuselage is treated as one segment
-    int nSegments = GetRoundedSegments().get_value_or(false) ? 1 : this->GetSegmentCount();
+    // a loft with rounded segments is only split at sections forming a kink,
+    // hence each part between two kinks is treated as one segment
+    int nSegments = GetRoundedSegments().get_value_or(false) ? CountRoundedLoftParts(m_segments)
+                                                             : static_cast<int>(m_segments.GetSegmentCount());
 
     int facesPerSegment = nFacesAero/ nSegments;
 

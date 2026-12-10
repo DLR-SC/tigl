@@ -37,6 +37,13 @@ public:
 
     TIGL_EXPORT  Handle(Geom_BSplineSurface) Surface();
 
+    /// Returns true, if the rounding distance is treated as zero, i.e. no rounding is applied.
+    TIGL_EXPORT static bool IsZeroRoundingDistance(double roundingDistance);
+
+    /// A section forms a kink instead of a rounding, if the rounding distance on either side of it is zero.
+    /// This surface requires rounded inner sections, hence CTiglMakeLoft splits the loft at kinks.
+    TIGL_EXPORT static bool IsKink(double outerOfLeftSegment, double innerOfRightSegment);
+
 private:
     /**
      * @brief Checks the rounding distances and throws a CTiglError, if they are invalid:

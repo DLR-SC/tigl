@@ -21,7 +21,6 @@ Changes since last release
     `CCPACSLeadingEdgeDevice`, making the hinge line of control surfaces accessible from C++ and the
     Python bindings
 
-
 - New API functions
 
   - `tiglGetCPACSVersion`: Returns the CPACS version TiGL is built against ([#1486](https://github.com/DLR-SC/tigl/issues/1486))

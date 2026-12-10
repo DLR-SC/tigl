@@ -33,9 +33,11 @@
 #include "CCPACSDucts.h"
 #include "CCPACSDuct.h"
 #include "CCPACSFuselage.h"
+#include "CCPACSFuselageSegment.h"
 #include "CNamedShape.h"
 
 #include <BRepGProp.hxx>
+#include <BRepExtrema_DistShapeShape.hxx>
 #include <GProp_GProps.hxx>
 #include <TColgp_Array1OfPnt.hxx>
 #include <TColStd_Array1OfReal.hxx>
@@ -241,6 +243,15 @@ double Volume(const TopoDS_Shape& shape)
     GProp_GProps props;
     BRepGProp::VolumeProperties(shape, props);
     return props.Mass();
+}
+
+int CountFacesNamed(const PNamedShape& loft, const std::string& name)
+{
+    int count = 0;
+    for (unsigned int iFace = 0; iFace < loft->GetFaceCount(); ++iFace) {
+        count += loft->GetFaceTraits(iFace).Name() == name ? 1 : 0;
+    }
+    return count;
 }
 
 // opens a CPACS file, optionally modifies the document before the configuration is created
@@ -459,16 +470,19 @@ TEST(TestCTiglRoundedSegmentSurface, roundedDuct)
 
 TEST(TestCTiglRoundedSegmentSurface, roundedFuselageDistanceOutOfRangeThrows)
 {
-    RoundedSegmentsConfig rounded(roundedFuselageFile, [](TixiDocumentHandle tixi) {
-        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (std::string(roundedFuselagePath) +
-                                                          "/segments/segment[1]/outerRoundingDistance").c_str(), 1.2, "%g"));
-    });
-    try {
-        rounded.Config().GetFuselage(1).GetLoft();
-        FAIL() << "Expected a CTiglError due to outerRoundingDistance > 1";
-    }
-    catch (const tigl::CTiglError& err) {
-        EXPECT_NE(std::string(err.what()).find("segmentD150_Fuselage_1Segment2ID"), std::string::npos) << err.what();
+    // a rounding distance must be within [0, 1]
+    for (double value : {1.2, -0.1}) {
+        RoundedSegmentsConfig rounded(roundedFuselageFile, [value](TixiDocumentHandle tixi) {
+            ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (std::string(roundedFuselagePath) +
+                                                              "/segments/segment[1]/outerRoundingDistance").c_str(), value, "%g"));
+        });
+        try {
+            rounded.Config().GetFuselage(1).GetLoft();
+            FAIL() << "Expected a CTiglError due to outerRoundingDistance = " << value;
+        }
+        catch (const tigl::CTiglError& err) {
+            EXPECT_NE(std::string(err.what()).find("segmentD150_Fuselage_1Segment2ID"), std::string::npos) << err.what();
+        }
     }
 }
 
@@ -537,4 +551,184 @@ TEST(TestCTiglRoundedSegmentSurface, roundedSegmentsDoNotWarnAboutDistances)
     std::string output = log.log();
 
     EXPECT_EQ(output.find("is not set to true"), std::string::npos) << output;
+}
+
+namespace
+{
+
+const char* roundedWingFile = "TestData/simpletest-roundedSegmentSurface2.cpacs.xml";
+const char* roundedWingSegmentsPath = "/cpacs/vehicles/aircraft/model/wings/wing[1]/segments";
+
+double Distance(const TopoDS_Shape& s1, const TopoDS_Shape& s2)
+{
+    BRepExtrema_DistShapeShape dist(s1, s2);
+    return dist.Value();
+}
+
+} // namespace
+
+TEST(TestCTiglRoundedSegmentSurface, roundedWingZeroDistanceCreatesKink)
+{
+    // the wing has 3 segments, the outerRoundingDistance of the middle segment is set to zero
+    // -> the section between segment 2 and 3 forms a kink, the innerRoundingDistance of segment 3 is ignored
+    RoundedSegmentsConfig rounded(roundedWingFile);
+    RoundedSegmentsConfig kinked(roundedWingFile, [](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (std::string(roundedWingSegmentsPath) +
+                                                          "/segment[2]/outerRoundingDistance").c_str(), 0., "%g"));
+    });
+
+    auto& wing = kinked.Config().GetWing(1);
+    ASSERT_EQ(3, wing.GetSegmentCount());
+    EXPECT_EQ(2, tigl::CountRoundedLoftParts(wing.GetSegments()));
+
+    PNamedShape roundedLoft = rounded.Config().GetWing(1).GetLoft();
+    PNamedShape kinkedLoft = wing.GetLoft();
+    ASSERT_TRUE(BRepCheck_Analyzer(kinkedLoft->Shape()).IsValid());
+    EXPECT_GT(Volume(kinkedLoft->Shape()), 0.);
+
+    // the loft is split into two parts at the kink, hence twice the number of faces (except the two caps)
+    EXPECT_EQ(2 * (roundedLoft->GetFaceCount() - 2), kinkedLoft->GetFaceCount() - 2);
+
+    // the loft passes exactly through the profile at the kink, whereas the rounded loft does not
+    TopoDS_Wire kinkProfile = wing.GetSegment(2).GetOuterWire();
+    EXPECT_LT(Distance(kinkedLoft->Shape(), kinkProfile), 1e-6);
+    EXPECT_GT(Distance(roundedLoft->Shape(), kinkProfile), 1e-4);
+
+    // all faces are named
+    for (unsigned int iFace = 0; iFace < kinkedLoft->GetFaceCount(); ++iFace) {
+        EXPECT_FALSE(kinkedLoft->GetFaceTraits(iFace).Name().empty()) << "face " << iFace;
+    }
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundedWingAllZeroDistancesEqualsLinearLoft)
+{
+    // all inner sections form kinks -> each segment is a straight connection of its profiles,
+    // which is the same as the default (linear) loft
+    RoundedSegmentsConfig kinked(roundedWingFile, [](TixiDocumentHandle tixi) {
+        const std::string segments = roundedWingSegmentsPath;
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[1]/outerRoundingDistance").c_str(), 0., "%g"));
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[2]/innerRoundingDistance").c_str(), 0., "%g"));
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[2]/outerRoundingDistance").c_str(), 0., "%g"));
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[3]/innerRoundingDistance").c_str(), 0., "%g"));
+    });
+    RoundedSegmentsConfig linear(roundedWingFile, [](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiAddTextAttribute(tixi, "/cpacs/vehicles/aircraft/model/wings/wing[1]", "roundedSegments", "false"));
+    });
+
+    EXPECT_EQ(3, tigl::CountRoundedLoftParts(kinked.Config().GetWing(1).GetSegments()));
+
+    TopoDS_Shape kinkedLoft = kinked.Config().GetWing(1).GetLoft()->Shape();
+    TopoDS_Shape linearLoft = linear.Config().GetWing(1).GetLoft()->Shape();
+    ASSERT_TRUE(BRepCheck_Analyzer(kinkedLoft).IsValid());
+    EXPECT_NEAR(Volume(linearLoft), Volume(kinkedLoft), 1e-6 * Volume(linearLoft));
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundedFuselageZeroDistanceFaceTraits)
+{
+    // the fuselage has 2 segments, a zero distance at the inner section splits the loft into 2 parts
+    RoundedSegmentsConfig kinked(roundedFuselageFile, [](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (std::string(roundedFuselagePath) +
+                                                          "/segments/segment[2]/innerRoundingDistance").c_str(), 0., "%g"));
+    });
+    RoundedSegmentsConfig rounded(roundedFuselageFile);
+
+    auto& fuselage = kinked.Config().GetFuselage(1);
+    EXPECT_EQ(2, tigl::CountRoundedLoftParts(fuselage.GetSegments()));
+
+    PNamedShape kinkedLoft = fuselage.GetLoft();
+    PNamedShape roundedLoft = rounded.Config().GetFuselage(1).GetLoft();
+    ASSERT_TRUE(BRepCheck_Analyzer(kinkedLoft->Shape()).IsValid());
+
+    // the face names are the same as for the rounded loft, but for both parts
+    EXPECT_EQ(2 * CountFacesNamed(roundedLoft, roundedLoft->Name()), CountFacesNamed(kinkedLoft, kinkedLoft->Name()));
+    EXPECT_EQ(2 * CountFacesNamed(roundedLoft, "symmetry"), CountFacesNamed(kinkedLoft, "symmetry"));
+    EXPECT_EQ(1, CountFacesNamed(kinkedLoft, "Front"));
+    EXPECT_EQ(1, CountFacesNamed(kinkedLoft, "Rear"));
+}
+
+TEST(TestCTiglRoundedSegmentSurface, kinkWithGivenNonZeroDistanceWarns)
+{
+    // innerRoundingDistance = 0 at the inner section, the outerRoundingDistance (0.25) on the other side is given
+    RoundedSegmentsConfig kinked(roundedFuselageFile, [](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (std::string(roundedFuselagePath) +
+                                                          "/segments/segment[2]/innerRoundingDistance").c_str(), 0., "%g"));
+    });
+
+    CaptureTiGLLog log{TILOG_WARNING};
+    kinked.Config().GetFuselage(1).GetLoft();
+    std::string output = log.log();
+
+    EXPECT_NE(output.find("forms a kink"), std::string::npos) << output;
+    EXPECT_NE(output.find("segmentD150_Fuselage_1Segment2ID"), std::string::npos) << output;
+}
+
+TEST(TestCTiglRoundedSegmentSurface, kinkWithMissingDistanceDoesNotWarn)
+{
+    // innerRoundingDistance = 0 at the inner section, the outerRoundingDistance on the other side is missing
+    RoundedSegmentsConfig kinked(roundedFuselageFile, [](TixiDocumentHandle tixi) {
+        const std::string segments = std::string(roundedFuselagePath) + "/segments";
+        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segments + "/segment[1]/outerRoundingDistance").c_str()));
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[2]/innerRoundingDistance").c_str(), 0., "%g"));
+    });
+
+    CaptureTiGLLog log{TILOG_WARNING};
+    kinked.Config().GetFuselage(1).GetLoft();
+    std::string output = log.log();
+
+    EXPECT_EQ(output.find("forms a kink"), std::string::npos) << output;
+}
+
+namespace
+{
+
+const char* guideCurvesFile = "TestData/simple_test_guide_curves.xml";
+const char* guideCurvesWingPath = "/cpacs/vehicles/aircraft/model/wings/wing[1]";
+
+void EnableRoundedSegments(TixiDocumentHandle tixi)
+{
+    ASSERT_EQ(SUCCESS, tixiAddTextAttribute(tixi, guideCurvesWingPath, "roundedSegments", "true"));
+}
+
+} // namespace
+
+TEST(TestCTiglRoundedSegmentSurface, roundedWingWithGuideCurvesFaceTraits)
+{
+    // the guide curves are ignored by the rounded segments algorithm, the faces must still be named
+    RoundedSegmentsConfig rounded(guideCurvesFile, EnableRoundedSegments);
+    ASSERT_TRUE(rounded.Config().GetWing(1).GetRoundedSegments().get_value_or(false));
+
+    CaptureTiGLLog log{TILOG_WARNING};
+    PNamedShape loft = rounded.Config().GetWing(1).GetLoft();
+    std::string output = log.log();
+
+    EXPECT_EQ(output.find("Unable to determine wing face names"), std::string::npos) << output;
+    ASSERT_TRUE(BRepCheck_Analyzer(loft->Shape()).IsValid());
+    for (unsigned int iFace = 0; iFace < loft->GetFaceCount(); ++iFace) {
+        EXPECT_FALSE(loft->GetFaceTraits(iFace).Name().empty()) << "face " << iFace;
+    }
+    // the profiles are split at the leading edge -> separate upper and lower faces
+    EXPECT_GT(CountFacesNamed(loft, "Top"), 0);
+    EXPECT_EQ(CountFacesNamed(loft, "Top"), CountFacesNamed(loft, "Bottom"));
+    EXPECT_EQ(1, CountFacesNamed(loft, "Inside"));
+    EXPECT_EQ(1, CountFacesNamed(loft, "Outside"));
+}
+
+TEST(TestCTiglRoundedSegmentSurface, roundedWingIgnoresGuideCurves)
+{
+    // the rounded loft of a wing with guide curves equals the rounded loft of the same wing without them
+    RoundedSegmentsConfig withGuides(guideCurvesFile, EnableRoundedSegments);
+    RoundedSegmentsConfig withoutGuides(guideCurvesFile, [](TixiDocumentHandle tixi) {
+        EnableRoundedSegments(tixi);
+        for (int iSegment = 1; iSegment <= 3; ++iSegment) {
+            const std::string path = std::string(guideCurvesWingPath) + "/segments/segment[" + std::to_string(iSegment) + "]/guideCurves";
+            ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, path.c_str()));
+        }
+    });
+
+    PNamedShape loftWithGuides = withGuides.Config().GetWing(1).GetLoft();
+    PNamedShape loftWithoutGuides = withoutGuides.Config().GetWing(1).GetLoft();
+
+    EXPECT_EQ(loftWithoutGuides->GetFaceCount(), loftWithGuides->GetFaceCount());
+    EXPECT_NEAR(Volume(loftWithoutGuides->Shape()), Volume(loftWithGuides->Shape()),
+                1e-9 * Volume(loftWithoutGuides->Shape()));
 }
