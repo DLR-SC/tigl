@@ -29,8 +29,9 @@
 namespace tigl
 {
 
-/// Rounding distance used at an inner section, if the segment does not define it (see CPACS schema)
-const double defaultRoundingDistance = 0.1;
+/// Rounding distance used at an inner section, if the segment does not define it (see CPACS schema).
+/// As it is zero, a missing rounding distance creates a kink at the section.
+const double defaultRoundingDistance = 0.;
 
 /**
  * @brief Configures a lofter for the rounded segments lofting algorithm, using the
@@ -42,9 +43,9 @@ const double defaultRoundingDistance = 0.1;
  * If roundedSegments is true, the lofter is switched to the rounded segments algorithm.
  * In this case, the rounding distances at all inner sections are used, i.e. the
  * outerRoundingDistance of segment i and the innerRoundingDistance of segment i+1.
- * If one of them is not given, defaultRoundingDistance is used instead. Given values must be
- * within [0, 1], as they are relative to the segment. A zero distance on either side of a section
- * creates a kink, a given non-zero distance on the other side is then ignored (with a warning).
+ * If one of them is not given, defaultRoundingDistance (zero) is used instead. Given values must be
+ * within [0, 1], as they are relative to the segment. A zero or missing distance on either side of a
+ * section creates a kink, a given non-zero distance on the other side is then ignored (with a warning).
  * For each segment, the sum of both distances must not exceed 1 either, otherwise the surface
  * would fold back onto itself. The innerRoundingDistance of the first segment and the
  * outerRoundingDistance of the last segment lie at the ends of the loft and are not used.
@@ -83,7 +84,7 @@ void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segmen
                           const std::string& name) {
         if (!value) {
             LOG(INFO) << "The " << name << " of segment \"" << segmentUID << "\" is not given. "
-                      << "Using the default value of " << defaultRoundingDistance << ".";
+                      << "Using the default value of " << defaultRoundingDistance << ", i.e. the section forms a kink.";
             return defaultRoundingDistance;
         }
         if (*value < 0. || *value > 1.) {
@@ -104,12 +105,12 @@ void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segmen
         double inner = i == 1 ? 0. : getDistance(segment.GetInnerRoundingDistance(), segment.GetUID(), "innerRoundingDistance");
         double outer = i == nSegments ? 0. : getDistance(segment.GetOuterRoundingDistance(), segment.GetUID(), "outerRoundingDistance");
 
-        // a zero distance on one side of the inner section creates a kink, a given non-zero distance on the other side is ignored
+        // a zero or missing distance on one side of the inner section creates a kink, a given non-zero distance on the other side is ignored
         if (i > 1 && CTiglRoundedSegmentSurface::IsKink(outerRoundingDistance.back(), inner)) {
             const auto& previous = segments.GetSegment(i - 1);
             if (isGivenNonZero(previous.GetOuterRoundingDistance()) || isGivenNonZero(segment.GetInnerRoundingDistance())) {
                 LOG(WARNING) << "The section between segment \"" << previous.GetUID() << "\" and segment \"" << segment.GetUID()
-                             << "\" forms a kink, as one of its rounding distances is zero. "
+                             << "\" forms a kink, as one of its rounding distances is zero or not given. "
                              << "The non-zero rounding distance on the other side of the section is ignored.";
             }
         }
@@ -132,8 +133,7 @@ void ConfigureRoundedSegmentsLoft(CTiglMakeLoft& lofter, const SegmentsT& segmen
  * @brief Returns the number of separate parts of a loft with rounded segments.
  *
  * The loft is split into separate parts at each inner section that forms a kink, i.e. where the
- * rounding distance on either side of the section is zero (see ConfigureRoundedSegmentsLoft).
- * Missing rounding distances are replaced by defaultRoundingDistance and hence never form a kink.
+ * rounding distance on either side of the section is zero or missing (see ConfigureRoundedSegmentsLoft).
  * The faces of the loft are ordered by part.
  */
 template <class SegmentsT>

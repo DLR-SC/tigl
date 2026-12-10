@@ -328,7 +328,7 @@ TEST(TestCTiglRoundedSegmentSurface, roundedFuselageMissingDistanceUsesDefault)
 {
     const std::string distancePath = std::string(roundedFuselagePath) + "/segments/segment[2]/innerRoundingDistance";
 
-    // the innerRoundingDistance of the second segment is missing -> the default is used
+    // the innerRoundingDistance of the second segment is missing -> the default (0) is used, i.e. a kink
     RoundedSegmentsConfig missing(roundedFuselageFile, [&](TixiDocumentHandle tixi) {
         ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, distancePath.c_str()));
     });
@@ -337,46 +337,14 @@ TEST(TestCTiglRoundedSegmentSurface, roundedFuselageMissingDistanceUsesDefault)
         ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, distancePath.c_str(), tigl::defaultRoundingDistance, "%g"));
     });
 
+    EXPECT_EQ(2, tigl::CountRoundedLoftParts(missing.Config().GetFuselage(1).GetSegments()));
+
     TopoDS_Shape missingLoft = missing.Config().GetFuselage(1).GetLoft()->Shape();
     TopoDS_Shape explicitLoft = explicitDefault.Config().GetFuselage(1).GetLoft()->Shape();
     ASSERT_TRUE(BRepCheck_Analyzer(missingLoft).IsValid());
 
     // both lofts must be identical
     EXPECT_NEAR(Volume(missingLoft), Volume(explicitLoft), 1e-9 * Volume(explicitLoft));
-}
-
-TEST(TestCTiglRoundedSegmentSurface, roundedFuselageAllDistancesMissing)
-{
-    // no rounding distances at all -> the default is used at all inner sections
-    RoundedSegmentsConfig rounded(roundedFuselageFile, [](TixiDocumentHandle tixi) {
-        const std::string segments = std::string(roundedFuselagePath) + "/segments";
-        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segments + "/segment[1]/outerRoundingDistance").c_str()));
-        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segments + "/segment[2]/innerRoundingDistance").c_str()));
-    });
-
-    TopoDS_Shape loft = rounded.Config().GetFuselage(1).GetLoft()->Shape();
-    ASSERT_TRUE(BRepCheck_Analyzer(loft).IsValid());
-    EXPECT_GT(Volume(loft), 0.);
-}
-
-TEST(TestCTiglRoundedSegmentSurface, roundedWingDefaultDistanceSumExceedsOneThrows)
-{
-    // the middle segment of this wing has an inner and an outer rounding distance
-    const char* filename = "TestData/simpletest-roundedSegmentSurface2.cpacs.xml";
-    const std::string segmentPath = "/cpacs/vehicles/aircraft/model/wings/wing[1]/segments/segment[2]";
-
-    // a missing innerRoundingDistance defaults to 0.1, the given 0.95 -> sum 1.05 > 1
-    RoundedSegmentsConfig rounded(filename, [&](TixiDocumentHandle tixi) {
-        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segmentPath + "/innerRoundingDistance").c_str()));
-        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segmentPath + "/outerRoundingDistance").c_str(), 0.95, "%g"));
-    });
-    try {
-        rounded.Config().GetWing(1).GetLoft();
-        FAIL() << "Expected a CTiglError, as the default and the given rounding distance sum up to more than 1";
-    }
-    catch (const tigl::CTiglError& err) {
-        EXPECT_NE(std::string(err.what()).find("must not exceed 1"), std::string::npos) << err.what();
-    }
 }
 
 TEST(TestCTiglRoundedSegmentSurface, roundedFuselageWithGuidesAndDifferentProfiles)
@@ -600,27 +568,37 @@ TEST(TestCTiglRoundedSegmentSurface, roundedWingZeroDistanceCreatesKink)
     }
 }
 
-TEST(TestCTiglRoundedSegmentSurface, roundedWingAllZeroDistancesEqualsLinearLoft)
+TEST(TestCTiglRoundedSegmentSurface, roundedWingWithoutDistancesEqualsLinearLoft)
 {
     // all inner sections form kinks -> each segment is a straight connection of its profiles,
     // which is the same as the default (linear) loft
-    RoundedSegmentsConfig kinked(roundedWingFile, [](TixiDocumentHandle tixi) {
-        const std::string segments = roundedWingSegmentsPath;
-        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[1]/outerRoundingDistance").c_str(), 0., "%g"));
-        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[2]/innerRoundingDistance").c_str(), 0., "%g"));
-        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[2]/outerRoundingDistance").c_str(), 0., "%g"));
-        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (segments + "/segment[3]/innerRoundingDistance").c_str(), 0., "%g"));
-    });
+    // this holds for distances set to zero as well as for missing distances (default 0)
+    const std::vector<std::string> distances = {"/segment[1]/outerRoundingDistance", "/segment[2]/innerRoundingDistance",
+                                                "/segment[2]/outerRoundingDistance", "/segment[3]/innerRoundingDistance"};
+    const std::function<void(TixiDocumentHandle)> setToZero = [&](TixiDocumentHandle tixi) {
+        for (const auto& distance : distances) {
+            ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (roundedWingSegmentsPath + distance).c_str(), 0., "%g"));
+        }
+    };
+    const std::function<void(TixiDocumentHandle)> remove = [&](TixiDocumentHandle tixi) {
+        for (const auto& distance : distances) {
+            ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (roundedWingSegmentsPath + distance).c_str()));
+        }
+    };
+
     RoundedSegmentsConfig linear(roundedWingFile, [](TixiDocumentHandle tixi) {
         ASSERT_EQ(SUCCESS, tixiAddTextAttribute(tixi, "/cpacs/vehicles/aircraft/model/wings/wing[1]", "roundedSegments", "false"));
     });
-
-    EXPECT_EQ(3, tigl::CountRoundedLoftParts(kinked.Config().GetWing(1).GetSegments()));
-
-    TopoDS_Shape kinkedLoft = kinked.Config().GetWing(1).GetLoft()->Shape();
     TopoDS_Shape linearLoft = linear.Config().GetWing(1).GetLoft()->Shape();
-    ASSERT_TRUE(BRepCheck_Analyzer(kinkedLoft).IsValid());
-    EXPECT_NEAR(Volume(linearLoft), Volume(kinkedLoft), 1e-6 * Volume(linearLoft));
+
+    for (const auto& modify : {setToZero, remove}) {
+        RoundedSegmentsConfig kinked(roundedWingFile, modify);
+        EXPECT_EQ(3, tigl::CountRoundedLoftParts(kinked.Config().GetWing(1).GetSegments()));
+
+        TopoDS_Shape kinkedLoft = kinked.Config().GetWing(1).GetLoft()->Shape();
+        ASSERT_TRUE(BRepCheck_Analyzer(kinkedLoft).IsValid());
+        EXPECT_NEAR(Volume(linearLoft), Volume(kinkedLoft), 1e-6 * Volume(linearLoft));
+    }
 }
 
 TEST(TestCTiglRoundedSegmentSurface, roundedFuselageZeroDistanceFaceTraits)
@@ -648,23 +626,32 @@ TEST(TestCTiglRoundedSegmentSurface, roundedFuselageZeroDistanceFaceTraits)
 
 TEST(TestCTiglRoundedSegmentSurface, kinkWithGivenNonZeroDistanceWarns)
 {
-    // innerRoundingDistance = 0 at the inner section, the outerRoundingDistance (0.25) on the other side is given
-    RoundedSegmentsConfig kinked(roundedFuselageFile, [](TixiDocumentHandle tixi) {
-        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, (std::string(roundedFuselagePath) +
-                                                          "/segments/segment[2]/innerRoundingDistance").c_str(), 0., "%g"));
-    });
+    // the innerRoundingDistance at the inner section is zero or missing (default 0),
+    // the outerRoundingDistance (0.25) on the other side is given and hence ignored
+    const std::string distancePath = std::string(roundedFuselagePath) + "/segments/segment[2]/innerRoundingDistance";
+    const std::function<void(TixiDocumentHandle)> setToZero = [&](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixi, distancePath.c_str(), 0., "%g"));
+    };
+    const std::function<void(TixiDocumentHandle)> remove = [&](TixiDocumentHandle tixi) {
+        ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, distancePath.c_str()));
+    };
 
-    CaptureTiGLLog log{TILOG_WARNING};
-    kinked.Config().GetFuselage(1).GetLoft();
-    std::string output = log.log();
+    for (const auto& modify : {setToZero, remove}) {
+        RoundedSegmentsConfig kinked(roundedFuselageFile, modify);
 
-    EXPECT_NE(output.find("forms a kink"), std::string::npos) << output;
-    EXPECT_NE(output.find("segmentD150_Fuselage_1Segment2ID"), std::string::npos) << output;
+        CaptureTiGLLog log{TILOG_WARNING};
+        kinked.Config().GetFuselage(1).GetLoft();
+        std::string output = log.log();
+
+        EXPECT_NE(output.find("forms a kink"), std::string::npos) << output;
+        EXPECT_NE(output.find("segmentD150_Fuselage_1Segment2ID"), std::string::npos) << output;
+    }
 }
 
-TEST(TestCTiglRoundedSegmentSurface, kinkWithMissingDistanceDoesNotWarn)
+TEST(TestCTiglRoundedSegmentSurface, kinkWithZeroAndMissingDistanceDoesNotWarn)
 {
     // innerRoundingDistance = 0 at the inner section, the outerRoundingDistance on the other side is missing
+    // -> no given non-zero distance is ignored
     RoundedSegmentsConfig kinked(roundedFuselageFile, [](TixiDocumentHandle tixi) {
         const std::string segments = std::string(roundedFuselagePath) + "/segments";
         ASSERT_EQ(SUCCESS, tixiRemoveElement(tixi, (segments + "/segment[1]/outerRoundingDistance").c_str()));
@@ -684,9 +671,19 @@ namespace
 const char* guideCurvesFile = "TestData/simple_test_guide_curves.xml";
 const char* guideCurvesWingPath = "/cpacs/vehicles/aircraft/model/wings/wing[1]";
 
+// enables rounded segments for the wing (3 segments), both inner sections are rounded
 void EnableRoundedSegments(TixiDocumentHandle tixi)
 {
     ASSERT_EQ(SUCCESS, tixiAddTextAttribute(tixi, guideCurvesWingPath, "roundedSegments", "true"));
+    for (int iSegment = 1; iSegment <= 3; ++iSegment) {
+        const std::string path = std::string(guideCurvesWingPath) + "/segments/segment[" + std::to_string(iSegment) + "]";
+        if (iSegment > 1) {
+            ASSERT_EQ(SUCCESS, tixiAddDoubleElement(tixi, path.c_str(), "innerRoundingDistance", 0.25, "%g"));
+        }
+        if (iSegment < 3) {
+            ASSERT_EQ(SUCCESS, tixiAddDoubleElement(tixi, path.c_str(), "outerRoundingDistance", 0.25, "%g"));
+        }
+    }
 }
 
 } // namespace

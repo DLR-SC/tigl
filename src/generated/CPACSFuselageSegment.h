@@ -119,7 +119,7 @@ namespace generated
         /// The distance is given relative to the segment, i.e. as a fraction (0 <= d <= 1) of the distance between the
         /// inner and outer profile of this segment. A distance of 0 on either side of a section creates a kink at this section
         /// instead of a rounding. The sum of the inner and outer rounding distance of a segment must not exceed 1. If roundedSegments
-        /// is true and the distance is not given at an inner section of the fuselage or duct, a default of 0.1 is used.
+        /// is true and the distance is not given at an inner section of the fuselage or duct, a default of 0 is used, i.e. the section forms a kink.
         boost::optional<double>            m_innerRoundingDistance;
 
         /// Only has an effect if the roundedSegments attribute of the parent fuselage or duct is set to true.
@@ -127,7 +127,7 @@ namespace generated
         /// The distance is given relative to the segment, i.e. as a fraction (0 <= d <= 1) of the distance between the
         /// inner and outer profile of this segment. A distance of 0 on either side of a section creates a kink at this section
         /// instead of a rounding. The sum of the inner and outer rounding distance of a segment must not exceed 1. If roundedSegments
-        /// is true and the distance is not given at an inner section of the fuselage or duct, a default of 0.1 is used.
+        /// is true and the distance is not given at an inner section of the fuselage or duct, a default of 0 is used, i.e. the section forms a kink.
         boost::optional<double>            m_outerRoundingDistance;
 
     private:
