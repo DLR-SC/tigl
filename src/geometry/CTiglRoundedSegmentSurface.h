@@ -101,7 +101,7 @@ private:
 
         void insert_inner_rows(int nb_dummies) {
             for (int i = 0; i < nb_dummies; i++) {
-                auto row =  new TColgp_HArray1OfPnt(1, firstProfile.Size());
+                TColgp_HArray1OfPnt row(1, firstProfile.Size());
                 // for every profile point in start profile
                 for(int j = 1; j< firstProfile.Size()+1; j++){
                     //calculate Vector between both profile poles and normalize it
@@ -116,15 +116,15 @@ private:
                     inner_vec.Scale(inner_distance); //scaled normalized vector in v-direction
                     inner_vec.Add(inner_pole_vec); //vector to new k-th pole
                     gp_Pnt new_pole_inner(inner_vec.XYZ());
-                    row->SetValue(j, new_pole_inner);
+                    row.SetValue(j, new_pole_inner);
                 }
-                dummyProfiles.push_back(*row);
+                dummyProfiles.push_back(row);
             }
         }
 
         void insert_outer_rows(int nb_dummies) {
             for (int i = 0; i < nb_dummies; i++) {
-                auto row =  new TColgp_HArray1OfPnt(1, firstProfile.Size());
+                TColgp_HArray1OfPnt row(1, firstProfile.Size());
                 for (int j=1; j < firstProfile.Size()+1; j++){
                     //calculate Vector between both profile poles and normalize it
                     gp_Vec vector_in_v_direction(firstProfile.Value(j), lastProfile.Value(j)); //v01
@@ -139,9 +139,9 @@ private:
                     outer_vec.Subtract(outer_normalized_vec);
                     gp_Pnt new_pole_outer(outer_vec.XYZ());
                     //save new poles in a vector for each outer dummy profile
-                    row->SetValue(j, new_pole_outer);
+                    row.SetValue(j, new_pole_outer);
                 }
-                dummyProfiles.push_back(*row);
+                dummyProfiles.push_back(row);
             }
         }
 
