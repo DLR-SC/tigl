@@ -22,6 +22,7 @@
 #include "CCPACSDuct.h"
 #include "CCPACSFuselageSegment.h"
 #include "CTiglMakeLoft.h"
+#include "CTiglRoundedSegmentsHelper.h"
 #include "CNamedShape.h"
 #include "CTiglTopoAlgorithms.h"
 #include "tiglcommonfunctions.h"
@@ -72,6 +73,9 @@ PNamedShape CCPACSDuct::BuildLoft() const
     lofter.setMakeSolid(true);
     lofter.setMakeSmooth(smooth);
 
+    // switch to the rounded segments algorithm, if requested
+    ConfigureRoundedSegmentsLoft(lofter, m_segments, GetRoundedSegments().get_value_or(false));
+
     TopoDS_Shape loftShape =  lofter.Shape();
 
     std::string loftName = GetUID();
@@ -113,14 +117,16 @@ void CCPACSDuct::SetFaceTraits (PNamedShape loft) const
     names.push_back("Rear");
 
     if (!CTiglTopoAlgorithms::IsDegenerated(m_segments.GetSegment(1).GetStartWire())) {
-          nFacesAero-=1;
+        nFacesAero-=1;
     }
     if (!CTiglTopoAlgorithms::IsDegenerated(m_segments.GetSegment(m_segments.GetSegmentCount()).GetEndWire())) {
-          nFacesAero-=1;
+        nFacesAero-=1;
     }
 
-    // if we have a smooth surface, the whole fuslage is treatet as one segment
-    int nSegments = static_cast<int>(m_segments.GetSegmentCount());
+    // a loft with rounded segments is only split at sections forming a kink,
+    // hence each part between two kinks is treated as one segment
+    int nSegments = GetRoundedSegments().get_value_or(false) ? CountRoundedLoftParts(m_segments)
+                                                             : static_cast<int>(m_segments.GetSegmentCount());
 
     int facesPerSegment = nFacesAero/ nSegments;
 

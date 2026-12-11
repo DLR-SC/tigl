@@ -74,6 +74,9 @@ namespace generated
         TIGL_EXPORT virtual const boost::optional<CPACSLoftContinuity>& GetLoftContinuity() const;
         TIGL_EXPORT virtual void SetLoftContinuity(const boost::optional<CPACSLoftContinuity>& value);
 
+        TIGL_EXPORT virtual const boost::optional<bool>& GetRoundedSegments() const;
+        TIGL_EXPORT virtual void SetRoundedSegments(const boost::optional<bool>& value);
+
         TIGL_EXPORT virtual const std::string& GetName() const;
         TIGL_EXPORT virtual void SetName(const std::string& value);
 
@@ -117,6 +120,9 @@ namespace generated
 
         /// Continuity used for lofting this component (default: C2 for fuselages and ducts, C0 for wings)
         boost::optional<CPACSLoftContinuity>  m_loftContinuity;
+
+        /// Determines the lofting approach of this duct. If set to true, a lofting algorithm is used that blends adjacent segments smoothly using the innerRoundingDistance and outerRoundingDistance of each segment. Guide curves are ignored in this case. Default: false
+        boost::optional<bool>                 m_roundedSegments;
 
         /// Name
         std::string                           m_name;

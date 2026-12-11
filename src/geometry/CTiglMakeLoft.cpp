@@ -24,6 +24,7 @@
 
 #include "CTiglBSplineAlgorithms.h"
 #include "CTiglCurvesToSurface.h"
+#include "geometry/CTiglRoundedSegmentSurface.h"
 #include "CTiglPatchShell.h"
 #include "Debugging.h"
 #include "to_string.h"
@@ -93,6 +94,19 @@ void CTiglMakeLoft::addProfiles(const TopoDS_Shape &profiles)
     }
 }
 
+void CTiglMakeLoft::setInnerRoundingDistance(std::vector<double> innerRoundingDistance){
+    m_innerRoundingDistance = innerRoundingDistance;
+}
+
+void CTiglMakeLoft::setOuterRoundingDistance(std::vector<double> outerRoundingDistance){
+    m_outerRoundingDistance = outerRoundingDistance;
+}
+
+void CTiglMakeLoft::setRoundedSegments(bool enabled)
+{
+    m_roundedSegments = enabled;
+}
+
 void CTiglMakeLoft::addGuides(const TopoDS_Shape &guides)
 {
     if (guides.ShapeType() == TopAbs_COMPOUND) {
@@ -129,7 +143,13 @@ void CTiglMakeLoft::Perform()
         debug.addShape(profiles[i], "profile_" + tigl::std_to_string(i));
     }
 
-    if (guides.size() > 0) {
+    if (m_roundedSegments) {
+        if (guides.size() > 0) {
+            LOG(WARNING) << "CTiglMakeLoft: Rounded segments are enabled, the guide curves are ignored.";
+        }
+        makeLoftWithRoundedSegments();
+    }
+    else if (guides.size() > 0) {
         for (size_t i = 0; i < guides.size(); ++i) {
             debug.addShape(guides[i], "guide_" + tigl::std_to_string(i));
         }
@@ -151,6 +171,103 @@ void CTiglMakeLoft::setMakeSolid(bool enabled)
 void CTiglMakeLoft::setMakeSmooth(bool enabled)
 {
     _makeSmooth = enabled;
+}
+
+void CTiglMakeLoft::makeLoftWithRoundedSegments(){
+    //check if there are both rounding distances defined for each segment
+    if(m_innerRoundingDistance.size() != profiles.size()-1){
+        throw tigl::CTiglError("CTiglMakeLoft: Number of inner rounding distances (" + std::to_string(m_innerRoundingDistance.size())
+                               + ") does not match the number of segments (" + std::to_string(profiles.size()-1) + ").");
+    }
+    if(m_outerRoundingDistance.size() != profiles.size()-1){
+        throw tigl::CTiglError("CTiglMakeLoft: Number of outer rounding distances (" + std::to_string(m_outerRoundingDistance.size())
+                               + ") does not match the number of segments (" + std::to_string(profiles.size()-1) + ").");
+    }
+
+    // check number of edges are all same
+    std::vector<unsigned int> edgeCountPerProfile;
+    for (const auto& profile : profiles) {
+        edgeCountPerProfile.push_back(GetNumberOfEdges(profile));
+    }
+    if (!AllSame(edgeCountPerProfile.begin(), edgeCountPerProfile.end())) {
+        throw tigl::CTiglError("Number of edges not equal in CTiglMakeLoft");
+    }
+
+    // A section with a rounding distance of zero on either side is not rounded, but forms a kink.
+    // The loft is split into separate parts at these sections. Each part is skinned on its own,
+    // its ends are not rounded. partBounds contains the first and last profile index of each part.
+    std::vector<size_t> partBounds = {0};
+    for (size_t iSection = 1; iSection + 1 < profiles.size(); ++iSection) {
+        if (tigl::CTiglRoundedSegmentSurface::IsKink(m_outerRoundingDistance[iSection - 1],
+                                                     m_innerRoundingDistance[iSection])) {
+            partBounds.push_back(iSection);
+        }
+    }
+    partBounds.push_back(profiles.size() - 1);
+    const size_t nParts = partBounds.size() - 1;
+
+    TopoDS_Shell faces;
+    BRep_Builder builder;
+    builder.MakeShell(faces);
+
+    // get number of edges per profile wire
+    // --> should be the same for all profiles
+    TopTools_IndexedMapOfShape firstProfileMap;
+    TopExp::MapShapes(profiles[0], TopAbs_EDGE, firstProfileMap);
+    int const nEdgesPerProfile = firstProfileMap.Extent();
+
+    // skin the surface edge by adge
+    // CAUTION: Here it is assumed that the edges are ordered
+    // in the same way along each profile (e.g. lower edge,
+    // upper edge, trailing edge for a wing)
+    for ( int iE = 1; iE <= nEdgesPerProfile; ++iE ) {
+
+        // get the curves
+        std::vector<Handle(Geom_Curve)> profileCurves;
+        profileCurves.reserve(profiles.size());
+        for (unsigned iP=0; iP<profiles.size(); ++iP ) {
+
+            TopTools_IndexedMapOfShape profileMap;
+            TopExp::MapShapes(profiles[iP], TopAbs_EDGE, profileMap);
+            assert( profileMap.Extent() >= iE );
+
+            TopoDS_Edge edge = TopoDS::Edge(profileMap(iE));
+            profileCurves.push_back(GetBSplineCurve(edge));
+        }
+
+        // skin each part of the loft separately
+        for (size_t iPart = 0; iPart < nParts; ++iPart) {
+            const size_t first = partBounds[iPart];
+            const size_t last = partBounds[iPart + 1];
+            std::vector<Handle(Geom_Curve)> partCurves(profileCurves.begin() + first, profileCurves.begin() + last + 1);
+
+            Handle(Geom_BSplineSurface) surface;
+            if (partCurves.size() == 2) {
+                // a single segment with kinks at both ends: straight connection of the profiles
+                tigl::CTiglCurvesToSurface surfaceSkinner(partCurves);
+                surfaceSkinner.SetMaxDegree(1);
+                surface = surfaceSkinner.Surface();
+            }
+            else {
+                // the rounding distances of the segments of this part, the ends of the part are not rounded
+                std::vector<double> inner(m_innerRoundingDistance.begin() + first, m_innerRoundingDistance.begin() + last);
+                std::vector<double> outer(m_outerRoundingDistance.begin() + first, m_outerRoundingDistance.begin() + last);
+                inner.front() = 0.;
+                outer.back() = 0.;
+
+                tigl::CTiglRoundedSegmentSurface surfaceSkinner(partCurves, inner, outer);
+                surface = surfaceSkinner.Surface();
+            }
+
+            builder.Add(faces, BRepBuilderAPI_MakeFace(surface, 1e-6).Face());
+        }
+    }
+
+    // make sure the order is the same as for the COONS Patch algorithm,
+    // i.e. all faces of the first part, then all faces of the second part, ...
+    _result = ResortFaces(faces, nEdgesPerProfile, static_cast<int>(nParts));
+    _result = tigl::CTiglTopoAlgorithms::CutShellAtKinks(_result);
+    CloseShape();
 }
 
 /**

@@ -231,7 +231,7 @@ void CCPACSWingSegment::SetToElementUID(const std::string& value) {
 
 
 // helper function to get the inner transformed chord line wire
-TopoDS_Wire CCPACSWingSegment::GetInnerWire(TiglCoordinateSystem referenceCS, TiglShapeModifier mod) const
+TopoDS_Wire CCPACSWingSegment::GetInnerWire(TiglCoordinateSystem referenceCS, TiglShapeModifier mod, bool forceSplitWire) const
 {
     const CCPACSWingProfile& innerProfile = innerConnection.GetProfile();
     TopoDS_Wire w;
@@ -242,7 +242,7 @@ TopoDS_Wire CCPACSWingSegment::GetInnerWire(TiglCoordinateSystem referenceCS, Ti
     * In all other cases, we need the splitted wire to distinguish
     * upper und lower wing surface
     */
-    if (m_guideCurves && m_guideCurves->GetGuideCurveCount() > 0) {
+    if (!forceSplitWire && m_guideCurves && m_guideCurves->GetGuideCurveCount() > 0) {
         w = innerProfile.GetWire(mod);
     }
     else {
@@ -264,7 +264,7 @@ TopoDS_Wire CCPACSWingSegment::GetInnerWire(TiglCoordinateSystem referenceCS, Ti
 }
 
 // helper function to get the outer transformed chord line wire
-TopoDS_Wire CCPACSWingSegment::GetOuterWire(TiglCoordinateSystem referenceCS, TiglShapeModifier mod) const
+TopoDS_Wire CCPACSWingSegment::GetOuterWire(TiglCoordinateSystem referenceCS, TiglShapeModifier mod, bool forceSplitWire) const
 {
     const CCPACSWingProfile& outerProfile = outerConnection.GetProfile();
     TopoDS_Wire w;
@@ -275,7 +275,7 @@ TopoDS_Wire CCPACSWingSegment::GetOuterWire(TiglCoordinateSystem referenceCS, Ti
     * In all other cases, we need the splitted wire to distinguish
     * upper und lower wing surface
     */
-    if (m_guideCurves && m_guideCurves->GetGuideCurveCount() > 0) {
+    if (!forceSplitWire && m_guideCurves && m_guideCurves->GetGuideCurveCount() > 0) {
         w = outerProfile.GetWire(mod);
     }
     else {
