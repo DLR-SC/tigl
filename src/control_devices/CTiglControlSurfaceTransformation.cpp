@@ -48,10 +48,14 @@ CTiglControlSurfaceTransformation::CTiglControlSurfaceTransformation(gp_Pnt hing
     // those three vectors define the local coordinate System.
     gp_Vec exV = (p2 - p1);
     exV.Normalize();
-    gp_Vec eyV( 1 ,  - ( exV.X() / exV.Y() ) , 0);
-    eyV.Normalize();
-    gp_Vec ezV( - ( exV.X()*exV.Z() ) / ( exV.X()*exV.X() + exV.Y() * exV.Y() ) , - ( exV.Y()*exV.Z() ) / ( exV.X()*exV.X() + exV.Y() * exV.Y() )  , 1);
+    // ezV: global z-axis perpendicular to the hinge line, eyV: perpendicular to both (pointing in global x-direction
+    // for a hinge line in y-direction). For a hinge line parallel to the z-axis, the global x-axis is used instead.
+    gp_Vec ezV = gp_Vec(0., 0., 1.) - exV.Z() * exV;
+    if (ezV.Magnitude() < 1e-10) {
+        ezV = gp_Vec(1., 0., 0.) ^ exV;
+    }
     ezV.Normalize();
+    gp_Vec eyV = exV ^ ezV;
 
     /* testing if local coord System is orthogonal */
     assert(fabs(exV*eyV) <= 1e-7);
@@ -95,8 +99,7 @@ CTiglControlSurfaceTransformation::CTiglControlSurfaceTransformation(gp_Pnt hing
     transformationFromLocal = transformationToLocal.Inverted();
 
     // rotation: according to CPACS, a positive rotation around the hinge line heading from the inner to the
-    // outer hinge point (right hand rule). It is defined in global coordinates, because the handedness of the
-    // local coordinate system above depends on the sign of exV.Y()
+    // outer hinge point (right hand rule), independent of the local coordinate system above
     double alpha = ( rotationAlpha * M_PI ) / 180;
     rotAlpha.SetRotation(gp_Ax1(hingePoint1, gp_Dir(exV)), alpha);
 
