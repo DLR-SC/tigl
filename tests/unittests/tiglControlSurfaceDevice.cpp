@@ -743,36 +743,41 @@ void GetFlapOuterDeflection(const std::vector<std::tuple<std::string, std::strin
 }
 } // namespace
 
-TEST(TiglControlSurfaceDeviceTED, hingeLineRotationIsRightHandedAroundHingeLine)
+// parameters: modified element (uid, path) and its angle in degree
+class TiglHingeLineRotation : public ::testing::TestWithParam<std::tuple<std::pair<std::string, std::string>, double>>
+{
+};
+
+TEST_P(TiglHingeLineRotation, isRightHandedAroundHingeLine)
 {
     // CPACS: hingeLineRotation is a positive rotation around the hinge line, heading from the inner to the outer
     // hinge point. This must hold independently of the orientation of the hinge line in space. Previously, the
     // direction of the deflection flipped when the hinge line crossed the global x-z-plane (e.g. for a VTP rotated
     // by 89 vs. 91 degrees).
-    std::vector<std::pair<std::string, std::vector<std::tuple<std::string, std::string, double>>>> cases;
-    for (double angle : {0., 30., 89., 90., 91., 150., 180., -89., -91.}) {
-        cases.push_back({"wing rotation x = " + std::to_string(angle),
-                         {std::make_tuple("Wing_transformation1_rotation1", "/x", angle)}});
-        cases.push_back({"positioning dihedral = " + std::to_string(angle),
-                         {std::make_tuple("Wing_positioning2", "/dihedralAngle", angle),
-                          std::make_tuple("Wing_positioning3", "/dihedralAngle", angle)}});
+    const auto& element = std::get<0>(GetParam());
+    const double angle  = std::get<1>(GetParam());
+
+    gp_Trsf flapTransform;
+    gp_Pnt innerHinge, outerHinge;
+    GetFlapOuterDeflection({std::make_tuple(element.first, element.second, angle)}, flapTransform, innerHinge, outerHinge);
+
+    const gp_Ax1 hingeAxis(innerHinge, gp_Dir(gp_Vec(innerHinge, outerHinge)));
+    for (const gp_Pnt& p : {outerHinge.Translated(gp_Vec(1., 0., 0.)), innerHinge.Translated(gp_Vec(1., 0.5, 0.2))}) {
+        const gp_Pnt expected = p.Rotated(hingeAxis, 30. * M_PI / 180.);
+        EXPECT_NEAR(0., expected.Distance(p.Transformed(flapTransform)), 1e-8);
     }
-    // hinge line heading in -y direction
-    cases.push_back({"wing rotation z = 180", {std::make_tuple("Wing_transformation1_rotation1", "/z", 180.)}});
+}
 
-    for (const auto& c : cases) {
-        SCOPED_TRACE(c.first);
-        gp_Trsf flapTransform;
-        gp_Pnt innerHinge, outerHinge;
-        GetFlapOuterDeflection(c.second, flapTransform, innerHinge, outerHinge);
+INSTANTIATE_TEST_SUITE_P(
+    TiglControlSurfaceDeviceTED, TiglHingeLineRotation,
+    ::testing::Combine(::testing::Values(std::make_pair(std::string("Wing_transformation1_rotation1"), std::string("/x")),
+                                         std::make_pair(std::string("Wing_transformation1_rotation1"), std::string("/z")),
+                                         // FlapOuter lies on the outer segment
+                                         std::make_pair(std::string("Wing_positioning3"), std::string("/dihedralAngle"))),
+                       ::testing::Values(0., 30., 89., 90., 91., 150., 180., -89., -91.)));
 
-        const gp_Ax1 hingeAxis(innerHinge, gp_Dir(gp_Vec(innerHinge, outerHinge)));
-        for (const gp_Pnt& p : {outerHinge.Translated(gp_Vec(1., 0., 0.)), innerHinge.Translated(gp_Vec(1., 0.5, 0.2))}) {
-            const gp_Pnt expected = p.Rotated(hingeAxis, 30. * M_PI / 180.);
-            EXPECT_NEAR(0., expected.Distance(p.Transformed(flapTransform)), 1e-8);
-        }
-    }
-
+TEST(TiglControlSurfaceDeviceTED, positiveDeflectionMovesTrailingEdgeDown)
+{
     // for the unrotated wing, a positive deflection moves the trailing edge down (unchanged convention)
     gp_Trsf flapTransform;
     gp_Pnt innerHinge, outerHinge;
