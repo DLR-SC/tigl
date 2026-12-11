@@ -91,10 +91,10 @@ private:
                 firstProfile.SetValue(i,start->Pole(i));
                 lastProfile.SetValue(i,end->Pole(i));
             }
-            if(inner_rounding_distance>1e-6){
+            if(!IsZeroRoundingDistance(inner_rounding_distance)){
                 insert_inner_rows(3);
             }
-            if(outer_rounding_distance>1e-6){
+            if(!IsZeroRoundingDistance(outer_rounding_distance)){
                 insert_outer_rows(3);
             }
         }
