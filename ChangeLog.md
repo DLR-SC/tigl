@@ -18,6 +18,12 @@ Changes since last release
   - Added `GetInnerHingePoint()` and `GetOuterHingePoint()` to `CCPACSTrailingEdgeDevice` and
     `CCPACSLeadingEdgeDevice`, making the hinge line of control surfaces accessible from C++ and the
     Python bindings
+  - Documentation: new chapter "Modeling Movables" explaining how to define and deflect control surfaces
+    (ailerons, flaps, slats, spoilers, rudders) with CPACS and TiGL, including the CPACS features TiGL does not support and
+    where TiGL deviates from the CPACS definition, a slat with a straight, blunt trailing edge, and how to
+    position a movable from global coordinates using the hinge line getters. Ships a new example data set
+    `movables-tutorial.cpacs.xml` and the Python examples `example_movables.py` and
+    `example_movables_positioning.py`.
 
 - New API functions
 

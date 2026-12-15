@@ -17,6 +17,14 @@ install(FILES
 
 
 install(FILES
+        example_movables.py
+        example_movables_positioning.py
+        DESTINATION share/doc/tigl3/examples
+        COMPONENT docu
+        )
+
+
+install(FILES
         data/empty.cpacs.xml
         DESTINATION share/doc/tigl3/examples/data
         COMPONENT docu

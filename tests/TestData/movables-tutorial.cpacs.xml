@@ -1,0 +1,657 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cpacs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="cpacs_schema.xsd">
+  <header>
+    <name>Movables tutorial</name>
+    <description>Wing with slat, Fowler flap, aileron and a vertical tail with rudder, used in the TiGL documentation</description>
+    <version>1.0.0</version>
+    <versionInfos>
+      <versionInfo version="1.0.0">
+        <creator>TiGL documentation</creator>
+        <timestamp>2026-12-02T12:00:00</timestamp>
+        <description>Initial version</description>
+        <cpacsVersion>3.5</cpacsVersion>
+      </versionInfo>
+    </versionInfos>
+  </header>
+  <vehicles>
+    <aircraft>
+      <model uID="MovablesTutorial">
+        <name>Movables tutorial</name>
+        <reference>
+          <length>2.8</length>
+          <area>56</area>
+          <point>
+            <x>0</x>
+            <y>0</y>
+            <z>0</z>
+          </point>
+        </reference>
+        <wings>
+          <wing uID="MainWing" symmetry="x-z-plane">
+            <name>Main wing</name>
+            <transformation uID="MainWing_tr">
+              <scaling uID="MainWing_tr_scal">
+                <x>1</x>
+                <y>1</y>
+                <z>1</z>
+              </scaling>
+              <rotation uID="MainWing_tr_rot">
+                <x>0</x>
+                <y>0</y>
+                <z>0</z>
+              </rotation>
+              <translation refType="absGlobal" uID="MainWing_tr_trans">
+                <x>0</x>
+                <y>0</y>
+                <z>0</z>
+              </translation>
+            </transformation>
+            <sections>
+              <section uID="MainWing_Sec1">
+                <name>Main wing section 1</name>
+                <transformation uID="MainWing_Sec1_tr">
+                  <scaling uID="MainWing_Sec1_tr_scal">
+                    <x>1</x>
+                    <y>1</y>
+                    <z>1</z>
+                  </scaling>
+                  <rotation uID="MainWing_Sec1_tr_rot">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </rotation>
+                  <translation refType="absLocal" uID="MainWing_Sec1_tr_trans">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </translation>
+                </transformation>
+                <elements>
+                  <element uID="MainWing_Sec1_El1">
+                    <name>Main wing element 1</name>
+                    <airfoilUID>NACA0012</airfoilUID>
+                    <transformation uID="MainWing_Sec1_El1_tr">
+                      <scaling uID="MainWing_Sec1_El1_tr_scal">
+                        <x>4.0</x>
+                        <y>4.0</y>
+                        <z>4.0</z>
+                      </scaling>
+                      <rotation uID="MainWing_Sec1_El1_tr_rot">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </rotation>
+                      <translation refType="absLocal" uID="MainWing_Sec1_El1_tr_trans">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </translation>
+                    </transformation>
+                  </element>
+                </elements>
+              </section>
+              <section uID="MainWing_Sec2">
+                <name>Main wing section 2</name>
+                <transformation uID="MainWing_Sec2_tr">
+                  <scaling uID="MainWing_Sec2_tr_scal">
+                    <x>1</x>
+                    <y>1</y>
+                    <z>1</z>
+                  </scaling>
+                  <rotation uID="MainWing_Sec2_tr_rot">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </rotation>
+                  <translation refType="absLocal" uID="MainWing_Sec2_tr_trans">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </translation>
+                </transformation>
+                <elements>
+                  <element uID="MainWing_Sec2_El1">
+                    <name>Main wing element 2</name>
+                    <airfoilUID>NACA0012</airfoilUID>
+                    <transformation uID="MainWing_Sec2_El1_tr">
+                      <scaling uID="MainWing_Sec2_El1_tr_scal">
+                        <x>1.6</x>
+                        <y>1.6</y>
+                        <z>1.6</z>
+                      </scaling>
+                      <rotation uID="MainWing_Sec2_El1_tr_rot">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </rotation>
+                      <translation refType="absLocal" uID="MainWing_Sec2_El1_tr_trans">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </translation>
+                    </transformation>
+                  </element>
+                </elements>
+              </section>
+            </sections>
+            <positionings>
+              <positioning uID="MainWing_Pos1">
+                <name>root</name>
+                <length>0</length>
+                <sweepAngle>0</sweepAngle>
+                <dihedralAngle>0</dihedralAngle>
+                <toSectionUID>MainWing_Sec1</toSectionUID>
+              </positioning>
+              <positioning uID="MainWing_Pos2">
+                <name>tip</name>
+                <length>10.0</length>
+                <sweepAngle>25</sweepAngle>
+                <dihedralAngle>4</dihedralAngle>
+                <fromSectionUID>MainWing_Sec1</fromSectionUID>
+                <toSectionUID>MainWing_Sec2</toSectionUID>
+              </positioning>
+            </positionings>
+            <segments>
+              <segment uID="MainWing_Seg1">
+                <name>Main wing segment</name>
+                <fromElementUID>MainWing_Sec1_El1</fromElementUID>
+                <toElementUID>MainWing_Sec2_El1</toElementUID>
+              </segment>
+            </segments>
+            <componentSegments>
+              <componentSegment uID="MainWing_CS">
+                <name>Main wing CS</name>
+                <fromElementUID>MainWing_Sec1_El1</fromElementUID>
+                <toElementUID>MainWing_Sec2_El1</toElementUID>
+                <controlSurfaces>
+                  <leadingEdgeDevices>
+                    <leadingEdgeDevice uID="Slat">
+                      <name>Slat</name>
+                      <parentUID>MainWing_CS</parentUID>
+                      <outerShape>
+                        <innerBorder>
+                          <etaLE>
+                            <eta>0.25</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiTEUpper>0.15</xsiTEUpper>
+                          <xsiTELower>0.15</xsiTELower>
+                          <innerShape>
+                            <relHeightTE>0.5</relHeightTE>
+                            <xsiTE>0.075</xsiTE>
+                          </innerShape>
+                        </innerBorder>
+                        <outerBorder>
+                          <etaLE>
+                            <eta>0.85</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiTEUpper>0.15</xsiTEUpper>
+                          <xsiTELower>0.15</xsiTELower>
+                          <innerShape>
+                            <relHeightTE>0.5</relHeightTE>
+                            <xsiTE>0.075</xsiTE>
+                          </innerShape>
+                        </outerBorder>
+                      </outerShape>
+                      <path>
+                        <innerHingePoint>
+                          <hingeXsi>0.15</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </innerHingePoint>
+                        <outerHingePoint>
+                          <hingeXsi>0.15</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </outerHingePoint>
+                        <steps>
+                          <step>
+                            <controlParameter>0.0</controlParameter>
+                            <innerHingeTranslation>
+                              <x>0</x>
+                              <y>0</y>
+                              <z>0</z>
+                            </innerHingeTranslation>
+                            <outerHingeTranslation>
+                              <x>0</x>
+                              <z>0</z>
+                            </outerHingeTranslation>
+                            <hingeLineRotation>0</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>1.0</controlParameter>
+                            <innerHingeTranslation>
+                              <x>-0.25</x>
+                              <y>0</y>
+                              <z>-0.12</z>
+                            </innerHingeTranslation>
+                            <outerHingeTranslation>
+                              <x>-0.25</x>
+                              <z>-0.12</z>
+                            </outerHingeTranslation>
+                            <hingeLineRotation>-20</hingeLineRotation>
+                          </step>
+                        </steps>
+                      </path>
+                    </leadingEdgeDevice>
+                  </leadingEdgeDevices>
+                  <trailingEdgeDevices>
+                    <trailingEdgeDevice uID="FowlerFlap">
+                      <name>Fowler flap</name>
+                      <parentUID>MainWing_CS</parentUID>
+                      <outerShape>
+                        <innerBorder>
+                          <etaLE>
+                            <eta>0.08</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.7</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiLE>
+                          <leadingEdgeShape>
+                            <relHeightLE>0.5</relHeightLE>
+                            <xsiUpperSkin>0.75</xsiUpperSkin>
+                            <xsiLowerSkin>0.75</xsiLowerSkin>
+                          </leadingEdgeShape>
+                        </innerBorder>
+                        <outerBorder>
+                          <etaLE>
+                            <eta>0.6</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.7</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiLE>
+                          <leadingEdgeShape>
+                            <relHeightLE>0.5</relHeightLE>
+                            <xsiUpperSkin>0.75</xsiUpperSkin>
+                            <xsiLowerSkin>0.75</xsiLowerSkin>
+                          </leadingEdgeShape>
+                        </outerBorder>
+                      </outerShape>
+                      <wingCutOut>
+                        <upperSkin>
+                          <xsiInnerBorder>0.9</xsiInnerBorder>
+                          <xsiOuterBorder>0.9</xsiOuterBorder>
+                        </upperSkin>
+                        <lowerSkin>
+                          <xsiInnerBorder>0.9</xsiInnerBorder>
+                          <xsiOuterBorder>0.9</xsiOuterBorder>
+                        </lowerSkin>
+                      </wingCutOut>
+                      <path>
+                        <innerHingePoint>
+                          <hingeXsi>0.7</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </innerHingePoint>
+                        <outerHingePoint>
+                          <hingeXsi>0.7</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </outerHingePoint>
+                        <steps>
+                          <step>
+                            <controlParameter>0.0</controlParameter>
+                            <innerHingeTranslation>
+                              <x>0</x>
+                              <y>0</y>
+                              <z>0</z>
+                            </innerHingeTranslation>
+                            <outerHingeTranslation>
+                              <x>0</x>
+                              <z>0</z>
+                            </outerHingeTranslation>
+                            <hingeLineRotation>0</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>0.5</controlParameter>
+                            <innerHingeTranslation>
+                              <x>0.35</x>
+                              <y>0</y>
+                              <z>-0.05</z>
+                            </innerHingeTranslation>
+                            <outerHingeTranslation>
+                              <x>0.35</x>
+                              <z>-0.05</z>
+                            </outerHingeTranslation>
+                            <hingeLineRotation>10</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>1.0</controlParameter>
+                            <innerHingeTranslation>
+                              <x>0.6</x>
+                              <y>0</y>
+                              <z>-0.15</z>
+                            </innerHingeTranslation>
+                            <outerHingeTranslation>
+                              <x>0.6</x>
+                              <z>-0.15</z>
+                            </outerHingeTranslation>
+                            <hingeLineRotation>30</hingeLineRotation>
+                          </step>
+                        </steps>
+                      </path>
+                    </trailingEdgeDevice>
+                    <trailingEdgeDevice uID="Aileron">
+                      <name>Aileron</name>
+                      <parentUID>MainWing_CS</parentUID>
+                      <outerShape>
+                        <innerBorder>
+                          <etaLE>
+                            <eta>0.65</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.75</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiLE>
+                        </innerBorder>
+                        <outerBorder>
+                          <etaLE>
+                            <eta>0.95</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.75</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiLE>
+                        </outerBorder>
+                      </outerShape>
+                      <path>
+                        <innerHingePoint>
+                          <hingeXsi>0.75</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </innerHingePoint>
+                        <outerHingePoint>
+                          <hingeXsi>0.75</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </outerHingePoint>
+                        <steps>
+                          <step>
+                            <controlParameter>-1.0</controlParameter>
+                            <hingeLineRotation>-20</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>0.0</controlParameter>
+                            <hingeLineRotation>0</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>1.0</controlParameter>
+                            <hingeLineRotation>20</hingeLineRotation>
+                          </step>
+                        </steps>
+                      </path>
+                    </trailingEdgeDevice>
+                  </trailingEdgeDevices>
+                  <spoilers>
+                    <spoiler uID="Spoiler">
+                      <name>Spoiler</name>
+                      <parentUID>MainWing_CS</parentUID>
+                      <outerShape>
+                        <innerBorder>
+                          <etaLE>
+                            <eta>0.3</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.6</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiLE>
+                          <xsiTE>
+                            <xsi>0.75</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiTE>
+                          <relHeightLE>0.7</relHeightLE>
+                        </innerBorder>
+                        <outerBorder>
+                          <etaLE>
+                            <eta>0.55</eta>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.6</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiLE>
+                          <xsiTE>
+                            <xsi>0.75</xsi>
+                            <referenceUID>MainWing_CS</referenceUID>
+                          </xsiTE>
+                          <relHeightLE>0.7</relHeightLE>
+                        </outerBorder>
+                      </outerShape>
+                      <path>
+                        <innerHingePoint>
+                          <hingeXsi>0.6</hingeXsi>
+                          <hingeRelHeight>1.0</hingeRelHeight>
+                        </innerHingePoint>
+                        <outerHingePoint>
+                          <hingeXsi>0.6</hingeXsi>
+                          <hingeRelHeight>1.0</hingeRelHeight>
+                        </outerHingePoint>
+                        <steps>
+                          <step>
+                            <controlParameter>0.0</controlParameter>
+                            <hingeLineRotation>0</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>1.0</controlParameter>
+                            <hingeLineRotation>-45</hingeLineRotation>
+                          </step>
+                        </steps>
+                      </path>
+                    </spoiler>
+                  </spoilers>
+                </controlSurfaces>
+              </componentSegment>
+            </componentSegments>
+          </wing>
+          <wing uID="VTP">
+            <name>Vertical tail</name>
+            <transformation uID="VTP_tr">
+              <scaling uID="VTP_tr_scal">
+                <x>1</x>
+                <y>1</y>
+                <z>1</z>
+              </scaling>
+              <rotation uID="VTP_tr_rot">
+                <x>90</x>
+                <y>0</y>
+                <z>0</z>
+              </rotation>
+              <translation refType="absGlobal" uID="VTP_tr_trans">
+                <x>9</x>
+                <y>0</y>
+                <z>0.3</z>
+              </translation>
+            </transformation>
+            <sections>
+              <section uID="VTP_Sec1">
+                <name>Vertical tail section 1</name>
+                <transformation uID="VTP_Sec1_tr">
+                  <scaling uID="VTP_Sec1_tr_scal">
+                    <x>1</x>
+                    <y>1</y>
+                    <z>1</z>
+                  </scaling>
+                  <rotation uID="VTP_Sec1_tr_rot">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </rotation>
+                  <translation refType="absLocal" uID="VTP_Sec1_tr_trans">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </translation>
+                </transformation>
+                <elements>
+                  <element uID="VTP_Sec1_El1">
+                    <name>Vertical tail element 1</name>
+                    <airfoilUID>NACA0012</airfoilUID>
+                    <transformation uID="VTP_Sec1_El1_tr">
+                      <scaling uID="VTP_Sec1_El1_tr_scal">
+                        <x>3.0</x>
+                        <y>3.0</y>
+                        <z>3.0</z>
+                      </scaling>
+                      <rotation uID="VTP_Sec1_El1_tr_rot">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </rotation>
+                      <translation refType="absLocal" uID="VTP_Sec1_El1_tr_trans">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </translation>
+                    </transformation>
+                  </element>
+                </elements>
+              </section>
+              <section uID="VTP_Sec2">
+                <name>Vertical tail section 2</name>
+                <transformation uID="VTP_Sec2_tr">
+                  <scaling uID="VTP_Sec2_tr_scal">
+                    <x>1</x>
+                    <y>1</y>
+                    <z>1</z>
+                  </scaling>
+                  <rotation uID="VTP_Sec2_tr_rot">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </rotation>
+                  <translation refType="absLocal" uID="VTP_Sec2_tr_trans">
+                    <x>0</x>
+                    <y>0</y>
+                    <z>0</z>
+                  </translation>
+                </transformation>
+                <elements>
+                  <element uID="VTP_Sec2_El1">
+                    <name>Vertical tail element 2</name>
+                    <airfoilUID>NACA0012</airfoilUID>
+                    <transformation uID="VTP_Sec2_El1_tr">
+                      <scaling uID="VTP_Sec2_El1_tr_scal">
+                        <x>1.5</x>
+                        <y>1.5</y>
+                        <z>1.5</z>
+                      </scaling>
+                      <rotation uID="VTP_Sec2_El1_tr_rot">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </rotation>
+                      <translation refType="absLocal" uID="VTP_Sec2_El1_tr_trans">
+                        <x>0</x>
+                        <y>0</y>
+                        <z>0</z>
+                      </translation>
+                    </transformation>
+                  </element>
+                </elements>
+              </section>
+            </sections>
+            <positionings>
+              <positioning uID="VTP_Pos1">
+                <name>root</name>
+                <length>0</length>
+                <sweepAngle>0</sweepAngle>
+                <dihedralAngle>0</dihedralAngle>
+                <toSectionUID>VTP_Sec1</toSectionUID>
+              </positioning>
+              <positioning uID="VTP_Pos2">
+                <name>tip</name>
+                <length>4.0</length>
+                <sweepAngle>35</sweepAngle>
+                <dihedralAngle>0</dihedralAngle>
+                <fromSectionUID>VTP_Sec1</fromSectionUID>
+                <toSectionUID>VTP_Sec2</toSectionUID>
+              </positioning>
+            </positionings>
+            <segments>
+              <segment uID="VTP_Seg1">
+                <name>Vertical tail segment</name>
+                <fromElementUID>VTP_Sec1_El1</fromElementUID>
+                <toElementUID>VTP_Sec2_El1</toElementUID>
+              </segment>
+            </segments>
+            <componentSegments>
+              <componentSegment uID="VTP_CS">
+                <name>Vertical tail CS</name>
+                <fromElementUID>VTP_Sec1_El1</fromElementUID>
+                <toElementUID>VTP_Sec2_El1</toElementUID>
+                <controlSurfaces>
+                  <trailingEdgeDevices>
+                    <trailingEdgeDevice uID="Rudder">
+                      <name>Rudder</name>
+                      <parentUID>VTP_CS</parentUID>
+                      <outerShape>
+                        <innerBorder>
+                          <etaLE>
+                            <eta>0.05</eta>
+                            <referenceUID>VTP_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.7</xsi>
+                            <referenceUID>VTP_CS</referenceUID>
+                          </xsiLE>
+                        </innerBorder>
+                        <outerBorder>
+                          <etaLE>
+                            <eta>0.9</eta>
+                            <referenceUID>VTP_CS</referenceUID>
+                          </etaLE>
+                          <xsiLE>
+                            <xsi>0.7</xsi>
+                            <referenceUID>VTP_CS</referenceUID>
+                          </xsiLE>
+                        </outerBorder>
+                      </outerShape>
+                      <path>
+                        <innerHingePoint>
+                          <hingeXsi>0.7</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </innerHingePoint>
+                        <outerHingePoint>
+                          <hingeXsi>0.7</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </outerHingePoint>
+                        <steps>
+                          <step>
+                            <controlParameter>-1.0</controlParameter>
+                            <hingeLineRotation>-25</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>0.0</controlParameter>
+                            <hingeLineRotation>0</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>1.0</controlParameter>
+                            <hingeLineRotation>25</hingeLineRotation>
+                          </step>
+                        </steps>
+                      </path>
+                    </trailingEdgeDevice>
+                  </trailingEdgeDevices>
+                </controlSurfaces>
+              </componentSegment>
+            </componentSegments>
+          </wing>
+        </wings>
+      </model>
+    </aircraft>
+    <profiles>
+      <wingAirfoils>
+        <wingAirfoil uID="NACA0012">
+          <name>NACA 0012</name>
+          <pointList>
+            <x mapType="vector">1.000000;0.998459;0.993844;0.986185;0.975528;0.961940;0.945503;0.926320;0.904508;0.880203;0.853553;0.824724;0.793893;0.761249;0.726995;0.691342;0.654508;0.616723;0.578217;0.539230;0.500000;0.460770;0.421783;0.383277;0.345492;0.308658;0.273005;0.238751;0.206107;0.175276;0.146447;0.119797;0.095492;0.073680;0.054497;0.038060;0.024472;0.013815;0.006156;0.001541;0.000000;0.001541;0.006156;0.013815;0.024472;0.038060;0.054497;0.073680;0.095492;0.119797;0.146447;0.175276;0.206107;0.238751;0.273005;0.308658;0.345492;0.383277;0.421783;0.460770;0.500000;0.539230;0.578217;0.616723;0.654508;0.691342;0.726995;0.761249;0.793893;0.824724;0.853553;0.880203;0.904508;0.926320;0.945503;0.961940;0.975528;0.986185;0.993844;0.998459;1.000000</x>
+            <y mapType="vector">0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000;0.000000</y>
+            <z mapType="vector">0.000000;-0.000224;-0.000891;-0.001990;-0.003501;-0.005399;-0.007651;-0.010221;-0.013071;-0.016158;-0.019438;-0.022869;-0.026405;-0.030000;-0.033610;-0.037188;-0.040686;-0.044055;-0.047242;-0.050196;-0.052862;-0.055184;-0.057108;-0.058582;-0.059557;-0.059988;-0.059841;-0.059088;-0.057712;-0.055708;-0.053083;-0.049854;-0.046049;-0.041705;-0.036867;-0.031580;-0.025893;-0.019854;-0.013503;-0.006877;-0.000000;0.006877;0.013503;0.019854;0.025893;0.031580;0.036867;0.041705;0.046049;0.049854;0.053083;0.055708;0.057712;0.059088;0.059841;0.059988;0.059557;0.058582;0.057108;0.055184;0.052862;0.050196;0.047242;0.044055;0.040686;0.037188;0.033610;0.030000;0.026405;0.022869;0.019438;0.016158;0.013071;0.010221;0.007651;0.005399;0.003501;0.001990;0.000891;0.000224;0.000000</z>
+          </pointList>
+        </wingAirfoil>
+      </wingAirfoils>
+    </profiles>
+  </vehicles>
+</cpacs>

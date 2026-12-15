@@ -1,6 +1,9 @@
 Tutorials {#tuto}
 =========
 
+How to define flaps, slats, ailerons and rudders in CPACS and deflect them with TiGL
+is explained step by step in the tutorial @subpage movables .
+
 @section tuto_create_from_scratch Create an Aircraft from Scratch
 
 In this tutorial, we will present how to create an aircraft from scratch. 
