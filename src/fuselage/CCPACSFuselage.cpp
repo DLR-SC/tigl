@@ -33,6 +33,7 @@
 #include "Debugging.h"
 #include "CTiglCurveConnector.h"
 #include "CTiglMakeLoft.h"
+#include "CTiglRoundedSegmentsHelper.h"
 #include "CTiglBSplineAlgorithms.h"
 #include "CTiglTopoAlgorithms.h"
 #include "CCPACSDuctAssembly.h"
@@ -257,8 +258,10 @@ void CCPACSFuselage::SetFaceTraits (PNamedShape loft) const
           nFacesAero-=1;
     }
 
-    // if we have a smooth surface, the whole fuslage is treatet as one segment
-    int nSegments = this->GetSegmentCount();
+    // a loft with rounded segments is only split at sections forming a kink,
+    // hence each part between two kinks is treated as one segment
+    int nSegments = GetRoundedSegments().get_value_or(false) ? CountRoundedLoftParts(m_segments)
+                                                             : static_cast<int>(m_segments.GetSegmentCount());
 
     int facesPerSegment = nFacesAero/ nSegments;
 
@@ -307,6 +310,9 @@ void CCPACSFuselage::BuildCleanLoft(PNamedShape& cache) const
 
     lofter.setMakeSolid(true);
     lofter.setMakeSmooth(smooth);
+
+    // switch to the rounded segments algorithm, if requested
+    ConfigureRoundedSegmentsLoft(lofter, m_segments, GetRoundedSegments().get_value_or(false));
 
     TopoDS_Shape loftShape =  lofter.Shape();
 

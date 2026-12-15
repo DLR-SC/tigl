@@ -83,6 +83,12 @@ namespace generated
         TIGL_EXPORT virtual const boost::optional<CCPACSGuideCurves>& GetGuideCurves() const;
         TIGL_EXPORT virtual boost::optional<CCPACSGuideCurves>& GetGuideCurves();
 
+        TIGL_EXPORT virtual const boost::optional<double>& GetInnerRoundingDistance() const;
+        TIGL_EXPORT virtual void SetInnerRoundingDistance(const boost::optional<double>& value);
+
+        TIGL_EXPORT virtual const boost::optional<double>& GetOuterRoundingDistance() const;
+        TIGL_EXPORT virtual void SetOuterRoundingDistance(const boost::optional<double>& value);
+
         TIGL_EXPORT virtual CCPACSGuideCurves& GetGuideCurves(CreateIfNotExistsTag);
         TIGL_EXPORT virtual void RemoveGuideCurves();
 
@@ -111,6 +117,24 @@ namespace generated
         /// Optional and additional guidecurves to shape
         /// the outer geometry
         boost::optional<CCPACSGuideCurves> m_guideCurves;
+
+        /// Only has an effect if the roundedSegments attribute of the parent wing is set to true.
+        /// Blending distance at the inner end of this segment used to create a smooth transition to the adjacent
+        /// segment. The distance is given relative to the segment, i.e. as a fraction (0 <= d <= 1) of the
+        /// distance between the inner and outer profile of this segment. A distance of 0 on either side of a section
+        /// creates a kink at this section instead of a rounding. The sum of the inner and outer rounding distance of
+        /// a segment must not exceed 1. If roundedSegments is true and the distance is not given at an inner section
+        /// of the wing, a default of 0 is used, i.e. the section forms a kink.
+        boost::optional<double>            m_innerRoundingDistance;
+
+        /// Only has an effect if the roundedSegments attribute of the parent wing is set to true.
+        /// Blending distance at the outer end of this segment used to create a smooth transition to the adjacent
+        /// segment. The distance is given relative to the segment, i.e. as a fraction (0 <= d <= 1) of the
+        /// distance between the inner and outer profile of this segment. A distance of 0 on either side of a section
+        /// creates a kink at this section instead of a rounding. The sum of the inner and outer rounding distance of
+        /// a segment must not exceed 1. If roundedSegments is true and the distance is not given at an inner section
+        /// of the wing, a default of 0 is used, i.e. the section forms a kink.
+        boost::optional<double>            m_outerRoundingDistance;
 
     private:
         TIGL_EXPORT const CTiglUIDObject* GetNextUIDObject() const final;

@@ -148,12 +148,16 @@ public:
                                       double eta4, double xsi4) const;
 
     // helper function to get the inner transformed chord line wire, used in GetLoft and when determining triangulation midpoints projection on segments in VtkExport
+    // If the segment has guide curves, the profile wire is not split at the leading edge, unless forceSplitWire is true
     TIGL_EXPORT TopoDS_Wire GetInnerWire(TiglCoordinateSystem referenceCS = GLOBAL_COORDINATE_SYSTEM,
-                                         TiglShapeModifier mod            = UNMODIFIED_SHAPE) const;
+                                         TiglShapeModifier mod            = UNMODIFIED_SHAPE,
+                                         bool forceSplitWire              = false) const;
 
     // helper function to get the outer transformed chord line wire, used in GetLoft and when determining triangulation midpoints projection on segments in VtkExport
+    // If the segment has guide curves, the profile wire is not split at the leading edge, unless forceSplitWire is true
     TIGL_EXPORT TopoDS_Wire GetOuterWire(TiglCoordinateSystem referenceCS = GLOBAL_COORDINATE_SYSTEM,
-                                         TiglShapeModifier mod            = UNMODIFIED_SHAPE) const;
+                                         TiglShapeModifier mod            = UNMODIFIED_SHAPE,
+                                         bool forceSplitWire              = false) const;
 
 
     // projects a point unto the wing and returns its coordinates
