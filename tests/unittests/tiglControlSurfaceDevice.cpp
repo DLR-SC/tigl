@@ -47,6 +47,7 @@
 #include <gp_Lin.hxx>
 #include <algorithm>
 #include <utility>
+#include <tuple>
 #include <vector>
 
 using namespace std;
@@ -703,3 +704,50 @@ TEST_F(TiglControlSurfaceDeviceSimple, ledInnerShapePosition)
     ExpectOutlineThroughLEDPoint(led.GetFlapShape()->Shape(), led, border, wing.GetWingCleanShape()->Shape(),
                                  innerShape.GetXsiTE(), innerShape.GetRelHeightTE());
 }
+
+// parameters: modified element (uid, path) and its angle in degree
+class TiglHingeLineRotation : public ::testing::TestWithParam<std::tuple<std::pair<std::string, std::string>, double>>
+{
+};
+
+TEST_P(TiglHingeLineRotation, isRightHandedAroundHingeLine)
+{
+    // CPACS: hingeLineRotation is a positive rotation around the hinge line, heading from the inner to the outer
+    // hinge point. This must hold independently of the orientation of the hinge line in space. Previously, the
+    // direction of the deflection flipped when the hinge line crossed the global x-z-plane (e.g. for a VTP rotated
+    // by 89 vs. 91 degrees).
+    const auto& element = std::get<0>(GetParam());
+    const double angle  = std::get<1>(GetParam());
+
+    TixiHandleWrapper tixiHandle("TestData/simpletest-flaps.cpacs.xml");
+    char* xpath = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, element.first.c_str(), &xpath));
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (std::string(xpath) + element.second).c_str(), angle, "%g"));
+
+    tigl::CCPACSConfiguration config(tixiHandle);
+    config.ReadCPACS("Cpacs2Test");
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(config.GetWing(1).GetComponentSegment(1));
+    auto& ted = componentSegment.GetControlSurfaces()->GetTrailingEdgeDevices()->GetTrailingEdgeDevice("FlapOuter");
+    ted.SetControlParameter(ted.GetMaxControlParameter()); // hingeLineRotation = 30 deg
+
+    // FlapOuter also translates the hinge line. Transforming vectors instead of points ignores that translation.
+    const gp_Ax1 hingeAxis(gp::Origin(), gp_Dir(gp_Vec(ted.GetInnerHingePoint(), ted.GetOuterHingePoint())));
+    for (const gp_Vec& v : {gp_Vec(1., 0., 0.), gp_Vec(1., 0.5, 0.2)}) {
+        EXPECT_NEAR(0., (v.Rotated(hingeAxis, 30. * M_PI / 180.) - v.Transformed(ted.GetFlapTransform())).Magnitude(),
+                    1e-8);
+    }
+
+    // absolute check, independent of the hinge points: for the unrotated wing, the hinge line heads in +y direction,
+    // hence a positive hingeLineRotation moves the trailing edge down
+    if (angle == 0.) {
+        EXPECT_LT(gp_Vec(1., 0., 0.).Transformed(ted.GetFlapTransform()).Z(), -0.4);
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    TiglControlSurfaceDeviceTED, TiglHingeLineRotation,
+    ::testing::Combine(::testing::Values(std::make_pair(std::string("Wing_transformation1_rotation1"), std::string("/x")),
+                                         std::make_pair(std::string("Wing_transformation1_rotation1"), std::string("/z")),
+                                         // FlapOuter lies on the outer segment
+                                         std::make_pair(std::string("Wing_positioning3"), std::string("/dihedralAngle"))),
+                       ::testing::Values(0., 30., 89., 90., 91., 150., 180., -89., -91.)));

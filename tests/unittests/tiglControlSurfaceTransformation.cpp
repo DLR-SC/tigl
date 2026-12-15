@@ -210,3 +210,16 @@ TEST(TiglControlSurfaceTransformation, DISABLED_scaleTransformation)
     ASSERT_EQ(t.Value(2,2),1.0);
     ASSERT_EQ(t.Value(3,3),1.0);
 }
+
+TEST(TiglControlSurfaceTransformation, hingeLineParallelToZ)
+{
+    // the local coordinate system must not degenerate for a hinge line parallel to the z-axis
+    tigl::CTiglControlSurfaceTransformation transformation(gp_Pnt(0, 0, 0), gp_Pnt(0, 0, 1), gp_Pnt(0, 0, 0),
+                                                           gp_Pnt(0, 0, 1), 90.);
+
+    // right handed rotation by 90 deg around z: x -> y
+    const gp_Pnt p = gp_Pnt(1, 0, 0).Transformed(transformation.getTotalTransformation());
+    EXPECT_NEAR(p.X(), 0., 1e-10);
+    EXPECT_NEAR(p.Y(), 1., 1e-10);
+    EXPECT_NEAR(p.Z(), 0., 1e-10);
+}

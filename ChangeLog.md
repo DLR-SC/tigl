@@ -6,6 +6,7 @@ Changes since last release
 
 - General changes
 
+  - Support ducts and fuel tanks in rotorcraft models ([#1464](https://github.com/DLR-SC/tigl/issues/1464), [#1465](https://github.com/DLR-SC/tigl/issues/1465))
   - Aligned all internal CPACS files to new way of storing CPACS files versions ([#1484](https://github.com/DLR-SC/tigl/issues/1484)).
   - Compare CPACS header's version and versionInfo's attribute version semantically, not by string comparison (1 equals 1.0 equals 1.0.0).
   - Updated the author list in `.zenodo.json` and added a `CITATION.cff` file, including a CI check that keeps both in sync
@@ -45,6 +46,7 @@ Changes since last release
 
 - Fixes
 
+  - Fix control surface deflections on rotated wings. `hingeLineRotation` is now always a right-handed rotation around the hinge line (inner to outer hinge point), as defined by CPACS. This reverses the deflection of devices whose hinge line points in -y direction, e.g. on wings rotated or bent beyond 90°. Hinge lines without a y-component no longer produce invalid (NaN) geometry ([#1497](https://github.com/DLR-SC/tigl/issues/1497)).
   - Fixes for leading edge devices ([#1490](https://github.com/DLR-SC/tigl/issues/1490)):
     - Support leading edge device borders that define neither `innerShape`, `leadingEdgeShape` nor `airfoil` (all optional in CPACS). Such a device now gets a straight, blunt trailing edge instead of raising an error. If `xsiTEUpper` and `xsiTELower` differ, the trailing edge is inclined accordingly.
     - Fix the position of the trailing edge of a leading edge device with `innerShape`: `xsiTEUpper`/`xsiTELower` (or `xsiTE`) are relative to the chord of the parent, but were used as if they were relative to the device. The device's trailing edge was therefore placed too far forward, e.g. at 0.9 × 0.1 = 0.09 instead of 0.1. **This changes the geometry of existing leading edge devices with `innerShape`** and of their wing cut-outs.
