@@ -5,6 +5,7 @@ add_subdirectory(java_demo)
 
 install(FILES 
     ${PROJECT_SOURCE_DIR}/tests/TestData/simpletest.cpacs.xml
+    ${PROJECT_SOURCE_DIR}/tests/TestData/movables-tutorial.cpacs.xml
     DESTINATION share/doc/tigl3/examples
     COMPONENT docu
 )
