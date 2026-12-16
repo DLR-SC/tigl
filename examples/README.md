@@ -70,12 +70,12 @@ These allow for example:
 
 The installation of this new Python API differs from the installation for the other languages.
 The easiest way to install TiGL 3 with the internal python api support is to use the
-amazing [conda](http://conda.pydata.org/miniconda.html) package manager. To install, type
+[conda](https://docs.conda.io) package manager with the [conda-forge](https://conda-forge.org/) channel. To install, type
 
-     conda create -n tigl3_env python=3.6 tigl3 -c dlr-sc
-     activate tigl3_env
+     conda create -n tigl_env -c conda-forge tigl
+     conda activate tigl_env
     
-This installs TiGL and all its dependencies. 
+This installs the TiGL Python bindings (package `tigl`, imported as `tigl3`) and all their dependencies. 
 
 Then, you can run the python examples as usual. For example type:
 

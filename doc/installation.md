@@ -6,20 +6,49 @@ Installation {#tigl_installation}
 The standard way of using pre-packaged binaries is to download them from TiGL's release page https://github.com/DLR-SC/tigl/releases.
 Here, we offer packages for Windows and macOS (Darwin).
 
-@section python Python
+@section conda Conda (conda-forge)
 
-The easiest way to install TiGL and all its dependencies for Python is using Conda. Conda is a package manager
-for Python packages and allows the distribution of pre-compiled packages.
+The easiest way to install TiGL and all its dependencies is using a conda-compatible package manager
+such as [conda](https://docs.conda.io), [mamba](https://mamba.readthedocs.io) or [pixi](https://pixi.sh).
+TiGL is distributed via the [conda-forge](https://conda-forge.org/) channel
+(recipe: [tigl-feedstock](https://github.com/conda-forge/tigl-feedstock)) as three separate packages:
 
-To install TiGL into a separate environement, enter the following from the conda command prompt
+| Package       | Contents |
+|---------------|----------|
+| `libtigl`     | The TiGL C/C++ shared library, the public headers (C API and C++ API) and the CMake package config files (`tigl3`, `tigl3_cpp`) |
+| `tigl`        | The Python bindings, importable as `tigl3` (e.g. `tigl3.tigl3wrapper`, `tigl3.geometry`). Depends on `libtigl` and `pythonocc-core` |
+| `tiglcreator` | The TiGLCreator GUI application |
 
-    conda create -n tigl_env tigl3 -c dlr-sc
+Install only the components you need. For example, to create a new environment containing all of them:
 
-All TiGL related packages are now found inside the tigl_env environment. To enter this environment, type
-
+    conda create -n tigl_env -c conda-forge libtigl tigl tiglcreator
     conda activate tigl_env
 
+To use TiGL only from Python:
+
+    conda install -c conda-forge tigl
+
+To develop C/C++ applications against TiGL:
+
+    conda install -c conda-forge libtigl
+
+To only use TiGLCreator:
+
+    conda install -c conda-forge tiglcreator
+
+With pixi, add the packages to your workspace (conda-forge is the default channel):
+
+    pixi add libtigl tigl tiglcreator
+
 Have a look to our examples at [https://github.com/DLR-SC/tigl-examples](https://github.com/DLR-SC/tigl-examples) on how to use the Python bindings.
+
+@subsection conda_migration Migrating from the dlr-sc channel
+
+Older TiGL releases were distributed as a single package `tigl3` on the `dlr-sc` Anaconda channel, which contained
+the library, the Python bindings and TiGLCreator. This channel is no longer updated. To migrate, create a new
+environment from conda-forge and install the packages `libtigl`, `tigl` and/or `tiglcreator` instead of `tigl3`.
+Avoid mixing packages from the `dlr-sc` channel and conda-forge in the same environment.
+The Python module name (`tigl3`) is unchanged, so existing Python scripts continue to work.
 
 @section matlab Matlab
 
