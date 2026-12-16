@@ -4,7 +4,7 @@ find_package(Threads REQUIRED)
 include(tiglmacros)
 
 if (NOT TARGET Boost::boost)
-    find_package(Boost REQUIRED COMPONENTS filesystem system thread atomic chrono date_time)
+    find_package(Boost REQUIRED COMPONENTS filesystem thread atomic chrono date_time)
 endif()
 
 configure_file (
@@ -150,7 +150,7 @@ target_compile_definitions(tigl3
 
 
 target_link_libraries (tigl3 PRIVATE ${OpenCASCADE_LIBRARIES} ${VLD_LIBRARIES}
-                             PRIVATE Boost::filesystem Boost::thread Boost::system Boost::atomic Boost::chrono Boost::date_time
+                             PRIVATE Boost::filesystem Boost::thread Boost::atomic Boost::chrono Boost::date_time
                              PRIVATE ${CMAKE_THREAD_LIBS_INIT}
                              PUBLIC tixi3)
 
@@ -182,7 +182,7 @@ target_link_libraries (tigl3_static
      PUBLIC Boost::disable_autolinking
      PUBLIC tixi3
      PRIVATE ${CMAKE_THREAD_LIBS_INIT}
-     PRIVATE ${OpenCASCADE_LIBRARIES} Boost::boost Boost::filesystem Boost::thread Boost::system Boost::atomic Boost::chrono Boost::date_time
+     PRIVATE ${OpenCASCADE_LIBRARIES} Boost::boost Boost::filesystem Boost::thread Boost::atomic Boost::chrono Boost::date_time
 )
 
 if (TARGET glog::glog)
@@ -257,12 +257,14 @@ if (TIGL_BINDINGS_INSTALL_CPP)
         @ONLY
     )
     
-    install (TARGETS tigl3_static
-             EXPORT tigl3_cpp-targets
-             RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-             LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-             ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    )
+    if (TIGL_INSTALL_STATIC_LIBRARY)
+        install (TARGETS tigl3_static
+                 EXPORT tigl3_cpp-targets
+                 RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+                 LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+                 ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        )
+    endif()
 
     install(TARGETS tigl3_cpp EXPORT tigl3_cpp-targets COMPONENT cpp_bindings)
     install (EXPORT tigl3_cpp-targets DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/tigl3_cpp)

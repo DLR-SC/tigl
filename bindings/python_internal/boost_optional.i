@@ -106,7 +106,7 @@
 
 %enddef
 
-#define PYSTR_FROM_STD_STRING(stdstr) (PyString_FromString((stdstr).c_str()))
+#define PYSTR_FROM_STD_STRING(stdstr) (PyUnicode_FromString((stdstr).c_str()))
 
 %fragment("boost_optional", "header") {
 

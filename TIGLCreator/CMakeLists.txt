@@ -185,6 +185,16 @@ IF(WIN32)
 
 ENDIF(WIN32)
 
+# On Windows, TiGLCreator is installed as a standalone bundle by default (used for the installer
+# and zip release assets): the compiler runtime, the tixi/glog/Qt DLLs and the Qt plugins are copied
+# next to the executable. Package managers that provide these dependencies themselves (e.g. conda)
+# can turn this off.
+option(TIGL_CREATOR_BUNDLE_DEPENDENCIES "Install the runtime dependencies (compiler runtime, tixi, glog, Qt) next to the TiGLCreator executable on Windows" ON)
+
+if (WIN32 AND NOT TIGL_CREATOR_BUNDLE_DEPENDENCIES)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP ON)
+endif()
+
 SET(CMAKE_INSTALL_OPENMP_LIBRARIES "ON")
 INCLUDE(InstallRequiredSystemLibraries)
 
@@ -204,7 +214,7 @@ get_dll_path(GLOG_DLL_PATH glog::glog)
 # set directories to look for dependencies
 set(DIRS ${OCC_DLL_PATH} ${TIXI_DLL_PATH} ${GLOG_DLL_PATH})
 
-if (WIN32 OR BUNDLE_APPLE)
+if ((WIN32 AND TIGL_CREATOR_BUNDLE_DEPENDENCIES) OR BUNDLE_APPLE)
   install(FILES $<TARGET_FILE:tixi3> DESTINATION ${DEPENDS_PATH} COMPONENT creator)
 
   if (TARGET glog::glog)

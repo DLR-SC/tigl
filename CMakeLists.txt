@@ -41,6 +41,13 @@ if (NOT IS_ABSOLUTE ${CMAKE_INSTALL_PREFIX})
 endif()
 
 option(TIGL_BINDINGS_INSTALL_CPP "Install TiGL's CPP bindings" OFF)
+option(TIGL_INSTALL_STATIC_LIBRARY "Install the static tigl3 library together with the CPP bindings (only used with TIGL_BINDINGS_INSTALL_CPP=ON)" ON)
+
+# Builds only the language bindings against an already installed TiGL (which must have been
+# installed with TIGL_BINDINGS_INSTALL_CPP=ON), instead of building the library itself. This allows
+# package managers (e.g. conda) to build the python-independent library once and the python
+# bindings separately for each python version.
+option(TIGL_USE_INSTALLED_LIBRARY "Do not build the tigl3 library and TiGLCreator, only build the bindings against an installed tigl3 (installed with TIGL_BINDINGS_INSTALL_CPP=ON)" OFF)
 
 option(TIGL_WARNINGS_AS_ERRORS
        "Treat compiler warnings in TiGL's own targets (core library, TIGLCreator, tests) as errors. Does not apply to thirdparty code or the SWIG-generated bindings."
@@ -123,7 +130,10 @@ if(WIN32)
     endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif(WIN32)
 
-add_subdirectory(thirdparty)
+# the internal boost is already part of an installed tigl3_cpp
+if (NOT TIGL_USE_INSTALLED_LIBRARY)
+    add_subdirectory(thirdparty)
+endif()
 
 # style checks
 add_custom_target(checkstyle)
@@ -134,14 +144,29 @@ include(GetCPACSSchemaVersion)
 tigl_get_cpacs_schema_version("${PROJECT_SOURCE_DIR}/cpacs_gen_input/cpacs_schema.xsd" TIGL_CPACS_VERSION)
 message(STATUS "CPACS schema version: ${TIGL_CPACS_VERSION}")
 
-add_subdirectory(src)
-add_subdirectory(TIGLCreator)
-add_subdirectory(bindings)
-add_subdirectory(examples)
+if (TIGL_USE_INSTALLED_LIBRARY)
+    find_package(tigl3_cpp CONFIG REQUIRED)
+    # If tigl3 was built against an external boost (TIGL_USE_INTERNAL_BOOST=OFF), the installed
+    # tigl3_cpp targets refer to boost's imported targets. An internal boost is installed with
+    # tigl3_cpp instead (as tigl_boost).
+    if (NOT TARGET tigl_boost AND NOT TARGET Boost::boost)
+        find_package(Boost REQUIRED COMPONENTS filesystem thread atomic chrono date_time)
+    endif()
+    add_subdirectory(bindings)
+else()
+    add_subdirectory(src)
+    add_subdirectory(TIGLCreator)
+    add_subdirectory(bindings)
+    add_subdirectory(examples)
+endif()
 
 
 #create gtests, override gtest standard setting
 option(TIGL_BUILD_TESTS "Build TIGL Testsuite" OFF)
+
+if(TIGL_BUILD_TESTS AND TIGL_USE_INSTALLED_LIBRARY)
+  message(FATAL_ERROR "TIGL_BUILD_TESTS can not be combined with TIGL_USE_INSTALLED_LIBRARY, as the tests require the tigl3 library to be built.")
+endif()
 
 if(TIGL_BUILD_TESTS)
   enable_testing()
@@ -155,12 +180,15 @@ endif(TIGL_BUILD_TESTS)
 include(createDoc)
 
 # license and third-party attribution notices
-install(FILES
-    ${PROJECT_SOURCE_DIR}/LICENSE.txt
-    ${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
-    DESTINATION share/doc/tigl3
-    COMPONENT docu
-)
+# (already installed together with the library when building against an installed tigl3)
+if (NOT TIGL_USE_INSTALLED_LIBRARY)
+    install(FILES
+        ${PROJECT_SOURCE_DIR}/LICENSE.txt
+        ${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
+        DESTINATION share/doc/tigl3
+        COMPONENT docu
+    )
+endif()
 
 
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Jan Kleinert") #required for debian/ubuntu
