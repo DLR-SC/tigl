@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cpacs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://www.cpacs.de/schema/V3.5/cpacs_schema.xsd">
+  <header>
+    <name>Simple delta wing with leading edge device</name>
+    <version>1.0</version>
+    <versionInfos>
+      <versionInfo version="1.0">
+        <cpacsVersion>3.5.0</cpacsVersion>
+        <description>Minimal delta wing with kinked leading edge and a leading edge device</description>
+        <timestamp>2026-12-15T12:00:00</timestamp>
+        <creator>TiGL</creator>
+      </versionInfo>
+    </versionInfos>
+  </header>
+  <vehicles>
+    <aircraft>
+      <model uID="DeltaWing">
+        <name>DeltaWing</name>
+        <wings>
+          <wing uID="Wing" symmetry="x-z-plane">
+            <name>DeltaWing</name>
+            <transformation>
+              <scaling><x>1</x><y>1</y><z>1</z></scaling>
+              <rotation><x>0</x><y>0</y><z>0</z></rotation>
+              <translation><x>0</x><y>0</y><z>0</z></translation>
+            </transformation>
+            <sections>
+              <section uID="RootSection">
+                <name>RootSection</name>
+                <transformation>
+                  <scaling><x>2.0</x><y>1.0</y><z>2.0</z></scaling>
+                  <rotation><x>0</x><y>0</y><z>0</z></rotation>
+                  <translation><x>0</x><y>0</y><z>0</z></translation>
+                </transformation>
+                <elements>
+                  <element uID="RootElement">
+                    <name>RootElement</name>
+                    <airfoilUID>NACA0012</airfoilUID>
+                    <transformation>
+                      <scaling><x>1</x><y>1</y><z>1</z></scaling>
+                      <rotation><x>0</x><y>0</y><z>0</z></rotation>
+                      <translation><x>0</x><y>0</y><z>0</z></translation>
+                    </transformation>
+                  </element>
+                </elements>
+              </section>
+              <section uID="KinkSection">
+                <name>KinkSection</name>
+                <transformation>
+                  <scaling><x>1.2</x><y>1.0</y><z>1.2</z></scaling>
+                  <rotation><x>0</x><y>0</y><z>0</z></rotation>
+                  <translation><x>0</x><y>1.0</y><z>0</z></translation>
+                </transformation>
+                <elements>
+                  <element uID="KinkElement">
+                    <name>KinkElement</name>
+                    <airfoilUID>NACA0012</airfoilUID>
+                    <transformation>
+                      <scaling><x>1</x><y>1</y><z>1</z></scaling>
+                      <rotation><x>0</x><y>0</y><z>0</z></rotation>
+                      <translation><x>0</x><y>0</y><z>0</z></translation>
+                    </transformation>
+                  </element>
+                </elements>
+              </section>
+              <section uID="TipSection">
+                <name>TipSection</name>
+                <transformation>
+                  <scaling><x>0.4</x><y>1.0</y><z>0.4</z></scaling>
+                  <rotation><x>0</x><y>0</y><z>0</z></rotation>
+                  <translation><x>2.0</x><y>2.0</y><z>0</z></translation>
+                </transformation>
+                <elements>
+                  <element uID="TipElement">
+                    <name>TipElement</name>
+                    <airfoilUID>NACA0012</airfoilUID>
+                    <transformation>
+                      <scaling><x>1</x><y>1</y><z>1</z></scaling>
+                      <rotation><x>0</x><y>0</y><z>0</z></rotation>
+                      <translation><x>0</x><y>0</y><z>0</z></translation>
+                    </transformation>
+                  </element>
+                </elements>
+              </section>
+            </sections>
+            <segments>
+              <segment uID="SegmentRootKink">
+                <name>SegmentRootKink</name>
+                <fromElementUID>RootElement</fromElementUID>
+                <toElementUID>KinkElement</toElementUID>
+              </segment>
+              <segment uID="SegmentKinkTip">
+                <name>SegmentKinkTip</name>
+                <fromElementUID>KinkElement</fromElementUID>
+                <toElementUID>TipElement</toElementUID>
+              </segment>
+            </segments>
+            <componentSegments>
+              <componentSegment uID="WingComponentSegment">
+                <name>WingComponentSegment</name>
+                <fromElementUID>RootElement</fromElementUID>
+                <toElementUID>TipElement</toElementUID>
+                <controlSurfaces>
+                  <leadingEdgeDevices>
+                    <leadingEdgeDevice uID="Slat">
+                      <name>Slat</name>
+                      <parentUID>WingComponentSegment</parentUID>
+                      <outerShape>
+                        <innerBorder>
+                          <etaLE>
+                            <eta>0.01</eta>
+                            <referenceUID>WingComponentSegment</referenceUID>
+                          </etaLE>
+                          <xsiTE>
+                            <xsi>0.03</xsi>
+                            <referenceUID>WingComponentSegment</referenceUID>
+                          </xsiTE>
+                          <innerShape>
+                            <relHeightTE>0.5</relHeightTE>
+                            <xsiTE>0.015</xsiTE>
+                          </innerShape>
+                        </innerBorder>
+                        <outerBorder>
+                          <etaLE>
+                            <eta>0.95</eta>
+                            <referenceUID>WingComponentSegment</referenceUID>
+                          </etaLE>
+                          <xsiTE>
+                            <xsi>0.03</xsi>
+                            <referenceUID>WingComponentSegment</referenceUID>
+                          </xsiTE>
+                          <innerShape>
+                            <relHeightTE>0.5</relHeightTE>
+                            <xsiTE>0.015</xsiTE>
+                          </innerShape>
+                        </outerBorder>
+                      </outerShape>
+                      <path>
+                        <innerHingePoint>
+                          <hingeXsi>0.015</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </innerHingePoint>
+                        <outerHingePoint>
+                          <hingeXsi>0.015</hingeXsi>
+                          <hingeRelHeight>0.5</hingeRelHeight>
+                        </outerHingePoint>
+                        <steps>
+                          <step>
+                            <controlParameter>0</controlParameter>
+                            <hingeLineRotation>0</hingeLineRotation>
+                          </step>
+                          <step>
+                            <controlParameter>1</controlParameter>
+                            <hingeLineRotation>-30</hingeLineRotation>
+                          </step>
+                        </steps>
+                      </path>
+                    </leadingEdgeDevice>
+                  </leadingEdgeDevices>
+                </controlSurfaces>
+              </componentSegment>
+            </componentSegments>
+          </wing>
+        </wings>
+      </model>
+    </aircraft>
+    <profiles>
+      <wingAirfoils>
+        <wingAirfoil uID="NACA0012">
+          <name>NACA0012</name>
+          <nacaProfile>
+            <naca4DigitCode>0012</naca4DigitCode>
+          </nacaProfile>
+        </wingAirfoil>
+      </wingAirfoils>
+    </profiles>
+  </vehicles>
+</cpacs>

@@ -40,6 +40,8 @@
 #include <GProp_GProps.hxx>
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepBndLib.hxx>
+#include <Bnd_Box.hxx>
 #include <BRepAlgoAPI_Section.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
@@ -703,6 +705,80 @@ TEST_F(TiglControlSurfaceDeviceSimple, ledInnerShapePosition)
 
     ExpectOutlineThroughLEDPoint(led.GetFlapShape()->Shape(), led, border, wing.GetWingCleanShape()->Shape(),
                                  innerShape.GetXsiTE(), innerShape.GetRelHeightTE());
+}
+
+TEST(TiglControlSurfaceDeviceLED, steepDeltaWingCutoutRemainsSingleValidSolid)
+{
+    // A leading edge device spanning across a kink in the leading edge of a steep delta wing.
+    // The device cut-out has to follow the wing's piecewise linear leading edge. Otherwise, the
+    // Boolean cut slices through the wing and disconnects the leading edge from the rest.
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/delta_wing_led.cpacs.xml", &tixiHandle));
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "DeltaWing", &tiglHandle));
+
+    auto& config = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing   = config.GetWing(1);
+    auto& componentSegment =
+        static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("Slat");
+
+    PNamedShape cutOut;
+    ASSERT_NO_THROW(cutOut = led.GetCutOutShape());
+    ASSERT_TRUE(cutOut != nullptr);
+    ASSERT_TRUE(BRepCheck_Analyzer(cutOut->Shape()).IsValid());
+
+    PNamedShape flap;
+    ASSERT_NO_THROW(flap = led.GetFlapShape());
+    ASSERT_TRUE(flap != nullptr);
+    ASSERT_TRUE(BRepCheck_Analyzer(flap->Shape()).IsValid());
+
+    TopoDS_Shape wingWithCutouts = wing.GetLoftWithCutouts();
+    ASSERT_EQ(wingWithCutouts.ShapeType(), TopAbs_SOLID);
+    EXPECT_TRUE(BRepCheck_Analyzer(wingWithCutouts).IsValid());
+
+    int nShells = 0;
+    for (TopExp_Explorer explorer(wingWithCutouts, TopAbs_SHELL); explorer.More(); explorer.Next()) {
+        ++nShells;
+    }
+    EXPECT_EQ(nShells, 1);
+
+    EXPECT_LT(ShapeVolume(wingWithCutouts), ShapeVolume(wing.GetLoft()->Shape()));
+
+    // CPACS: The edges of the device inside the wing are straight lines in absolute coordinates
+    // between the inner and outer border, even where the wing has a kink. The leading edge of the
+    // device is the leading edge of the wing. Hence, in every spanwise section
+    //  - the rear end of the device (its trailing edge at xsiTE) and
+    //  - the front end of the remaining wing (the apex of the hollow innerShape at its xsiTE)
+    // have to lie on the straight lines through the respective points of the inner and outer border.
+    // Close to the kink the wing is thinner than the straight connection of the border points, so
+    // the device ends slightly in front of this line where its straight rear side meets the skin.
+    // A trailing edge following the xsi iso line of the component segment instead would be at
+    // x = 0.04 at the kink (y = 1) instead of x = 0.98.
+    auto xRange = [](const TopoDS_Shape& shape, double y) {
+        BRepAlgoAPI_Section section(shape, gp_Pln(gp_Pnt(0., y, 0.), gp_Dir(0., 1., 0.)));
+        section.Build();
+        EXPECT_TRUE(section.IsDone());
+        Bnd_Box box;
+        BRepBndLib::AddOptimal(section.Shape(), box, false, false);
+        double xMin, yMin, zMin, xMax, yMax, zMax;
+        box.Get(xMin, yMin, zMin, xMax, yMax, zMax);
+        return std::make_pair(xMin, xMax);
+    };
+    auto xOnStraightLine = [&](double xsi, double y) {
+        const gp_Pnt pInner = componentSegment.GetPoint(0.01, xsi);
+        const gp_Pnt pOuter = componentSegment.GetPoint(0.95, xsi);
+        const double t      = (y - pInner.Y()) / (pOuter.Y() - pInner.Y());
+        return pInner.X() + t * (pOuter.X() - pInner.X());
+    };
+
+    for (double y : {0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75}) {
+        EXPECT_NEAR(xRange(flap->Shape(), y).second, xOnStraightLine(0.03, y), 1e-2) << "at y = " << y;
+        EXPECT_NEAR(xRange(wingWithCutouts, y).first, xOnStraightLine(0.015, y), 1e-2) << "at y = " << y;
+    }
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
 }
 
 // parameters: modified element (uid, path) and its angle in degree
