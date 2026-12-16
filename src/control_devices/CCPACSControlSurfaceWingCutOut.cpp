@@ -198,7 +198,7 @@ TopoDS_Wire CCPACSControlSurfaceWingCutOut::GetCutoutWire(CCPACSControlSurfaceWi
             pos == CutoutPosition::InnerBorder ? lePoints->GetInnerBorder() : lePoints->GetOuterBorder();
 
         // xsi of the nose is given relative to the chord of the parent
-        double xsiNose = outerBorder->toBorderXsi(lePoint.GetXsi());
+        double xsiNose = outerBorder->innerPointToBorderXsi(lePoint.GetXsi(), "cutOutProfileControlPoint/xsi");
 
         wire = builder.borderWithInnerShape(lePoint.GetRelHeight(), xsiNose, xsiTEUpper, xsiTELower);
     }

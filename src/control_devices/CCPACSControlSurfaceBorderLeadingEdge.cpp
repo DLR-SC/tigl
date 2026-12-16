@@ -27,6 +27,8 @@
 #include "CNamedShape.h"
 #include "Debugging.h"
 #include <cassert>
+#include <iomanip>
+#include <sstream>
 
 namespace tigl
 {
@@ -72,7 +74,8 @@ TopoDS_Wire CCPACSControlSurfaceBorderLeadingEdge::GetWire(PNamedShape wingShape
 
         // all xsi values, including innerShape's xsiTE, are relative to the chord of the parent
         wire = builder.borderWithInnerShape(GetInnerShape_choice1()->GetRelHeightTE(),
-                                            toBorderXsi(GetInnerShape_choice1()->GetXsiTE()),
+                                            innerPointToBorderXsi(GetInnerShape_choice1()->GetXsiTE(),
+                                                                  "innerShape/xsiTE"),
                                             toBorderXsi(getXsiTEUpper()), toBorderXsi(getXsiTELower()));
     }
 
@@ -190,6 +193,44 @@ double CCPACSControlSurfaceBorderLeadingEdge::toBorderXsi(double parentXsi) cons
     const double xsiTE = getXsiTE();
     CheckXsiTE(xsiTE);
     return 1. - parentXsi / xsiTE;
+}
+
+double CCPACSControlSurfaceBorderLeadingEdge::innerPointToBorderXsi(double parentXsi,
+                                                                  const std::string& elementName) const
+{
+    const double xsiTE = getXsiTE();
+    CheckXsiTE(xsiTE);
+
+    // At xsi = 0, the device's inner contour would run into the leading edge of the wing. At xsi = xsiTE, the inner
+    // point lies on the trailing edge of the device, which gives a flat trailing edge (0 in the old interpretation).
+    const double tol = 1e-10;
+    if (parentXsi < tol || parentXsi > xsiTE + tol) {
+        std::string uid = "<unknown>";
+        if (GetParent() && GetParent()->GetParent()) {
+            uid = GetParent()->GetParent()->GetDefaultedUID();
+        }
+
+        std::ostringstream msg;
+        // enough digits to copy the suggested value into the CPACS file
+        msg << std::setprecision(10);
+        msg << "Invalid " << elementName << " = " << parentXsi << " in a border of the leading edge device '" << uid
+            << "': it must lie behind the leading edge of the wing (0) and not behind the trailing edge of the device "
+            << "(xsiTE = " << xsiTE << "). This value is relative to the chord of the parent, as defined by CPACS.";
+        if (parentXsi < tol && parentXsi > -tol) {
+            msg << " TiGL 3.5.0 and earlier interpreted it relative to the device, where 0 denotes the trailing edge of "
+                << "the device. If the file was written for this interpretation, replace it by " << xsiTE << ".";
+        }
+        else if (parentXsi > xsiTE && parentXsi <= 1.) {
+            // likely written for TiGL 3.5.0 and earlier, which interpreted it relative to the device
+            // (0 at the trailing edge of the device, 1 at the leading edge of the wing)
+            msg << " TiGL 3.5.0 and earlier interpreted it relative to the device. If the file was written for this "
+                << "interpretation, replace it by (1 - " << parentXsi << ") * " << xsiTE << " = "
+                << (1. - parentXsi) * xsiTE << ".";
+        }
+        throw CTiglError(msg.str());
+    }
+
+    return toBorderXsi(parentXsi);
 }
 
 const CTiglUIDManager& CCPACSControlSurfaceBorderLeadingEdge::uidMgr() const

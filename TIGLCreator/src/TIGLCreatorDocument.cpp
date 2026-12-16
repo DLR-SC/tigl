@@ -1291,12 +1291,15 @@ bool TIGLCreatorDocument::drawWingFlaps(tigl::CCPACSWing& wing)
             return false;
         }
 
+        // build the shape before removing the wing, so that the wing stays displayed if building fails
+        const TopoDS_Shape loftWithCutouts = wing.GetLoftWithCutouts();
+
         removeWing(QString::fromStdString(wing.GetUID()));
 
-        auto shape = app->getScene()->displayShape(wing.GetLoftWithCutouts(), true, getDefaultShapeColor());
+        auto shape = app->getScene()->displayShape(loftWithCutouts, true, getDefaultShapeColor());
         app->getScene()->GetShapeManager().addObject(wing.GetUID(), shape);
 
-        PNamedShape loftNamed(new CNamedShape(wing.GetLoftWithCutouts(), wing.GetUID().c_str()));
+        PNamedShape loftNamed(new CNamedShape(loftWithCutouts, wing.GetUID().c_str()));
         PNamedShape mirroredLoft = wing.GetMirroredLoft(loftNamed);
         if (mirroredLoft) {
             auto shape = app->getScene()->displayShape(mirroredLoft, true, getDefaultShapeSymmetryColor());

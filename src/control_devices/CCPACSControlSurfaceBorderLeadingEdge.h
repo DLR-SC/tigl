@@ -64,6 +64,20 @@ public:
      */
     TIGL_EXPORT double toBorderXsi(double parentXsi) const;
 
+    /**
+     * @brief Like toBorderXsi, but for a point of the device's inner contour, i.e. innerShape's xsiTE or the
+     * xsi of a wing cut-out's cutOutProfileControlPoint.
+     *
+     * Such a point is relative to the chord of the parent and must lie between the leading edge of the wing and
+     * the trailing edge of the device (0 < parentXsi <= getXsiTE()). Otherwise, a CTiglError is thrown. Values
+     * outside this range typically come from files written for TiGL 3.5.0 and earlier, which interpreted them
+     * relative to the device; the error message suggests the converted value.
+     *
+     * @param parentXsi   Relative chordwise position of the point w.r.t. the chord of the parent
+     * @param elementName Name of the CPACS element, used in the error message
+     */
+    TIGL_EXPORT double innerPointToBorderXsi(double parentXsi, const std::string& elementName) const;
+
 private:
     const CTiglUIDManager& uidMgr() const;
     TopoDS_Wire GetAirfoilWire(CTiglControlSurfaceBorderCoordinateSystem& coords) const;

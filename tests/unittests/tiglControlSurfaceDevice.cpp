@@ -705,6 +705,96 @@ TEST_F(TiglControlSurfaceDeviceSimple, ledInnerShapePosition)
                                  innerShape.GetXsiTE(), innerShape.GetRelHeightTE());
 }
 
+TEST(TiglControlSurfaceDeviceLED, ledInnerPointBehindTrailingEdgeThrowsReadableError)
+{
+    // An innerShape xsiTE behind the trailing edge of the device (here 0.5 > xsiTE = 0.08) is most likely written
+    // for the old interpretation relative to the device. TiGL must report this instead of building broken geometry.
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string borderXPath = std::string(ledXPathPtr) + "/outerShape/innerBorder";
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (borderXPath + "/innerShape/xsiTE").c_str(), 0.5, "%g"));
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(config.GetWing(1).GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+    const auto& border = led.GetOuterShape().GetInnerBorder();
+
+    // valid points lie between the leading edge of the wing and the trailing edge of the device
+    EXPECT_NEAR(0.5, border.innerPointToBorderXsi(0.04, "xsi"), 1e-12);
+    // inner point on the trailing edge of the device: flat trailing edge
+    EXPECT_NEAR(0., border.innerPointToBorderXsi(0.08, "xsi"), 1e-12);
+    EXPECT_THROW(border.innerPointToBorderXsi(-0.01, "xsi"), tigl::CTiglError);
+    EXPECT_THROW(border.innerPointToBorderXsi(0.081, "xsi"), tigl::CTiglError);
+    // 0 would be the leading edge of the wing; in the old interpretation, it was the trailing edge of the device
+    try {
+        border.innerPointToBorderXsi(0., "xsi");
+        FAIL() << "Expected a CTiglError";
+    }
+    catch (const tigl::CTiglError& err) {
+        const std::string msg = err.what();
+        EXPECT_NE(std::string::npos, msg.find("replace it by 0.08")) << msg;
+    }
+
+    try {
+        led.GetFlapShape();
+        FAIL() << "Expected a CTiglError";
+    }
+    catch (const tigl::CTiglError& err) {
+        const std::string msg = err.what();
+        EXPECT_NE(std::string::npos, msg.find("innerShape/xsiTE")) << msg;
+        EXPECT_NE(std::string::npos, msg.find("InnerLED")) << msg;
+        // suggests the value converted from the old interpretation: (1 - 0.5) * 0.08 = 0.04
+        EXPECT_NE(std::string::npos, msg.find("= 0.04")) << msg;
+        EXPECT_NE(std::string::npos, msg.find("TiGL 3.5.0 and earlier")) << msg;
+    }
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
+TEST(TiglControlSurfaceDeviceLED, ledInnerShapeOnTrailingEdge)
+{
+    // innerShape xsiTE = xsiTE of the border (0 in the old interpretation) gives a valid device and cut-out
+    TixiDocumentHandle tixiHandle           = -1;
+    TiglCPACSConfigurationHandle tiglHandle = -1;
+    ASSERT_EQ(SUCCESS, tixiOpenDocument("TestData/simpletest-flaps.cpacs.xml", &tixiHandle));
+
+    char* ledXPathPtr = nullptr;
+    ASSERT_EQ(SUCCESS, tixiUIDGetXPath(tixiHandle, "InnerLED", &ledXPathPtr));
+    const std::string borderXPath = std::string(ledXPathPtr) + "/outerShape/outerBorder";
+    ASSERT_EQ(SUCCESS, tixiUpdateDoubleElement(tixiHandle, (borderXPath + "/innerShape/xsiTE").c_str(), 0.1, "%g"));
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglOpenCPACSConfiguration(tixiHandle, "Cpacs2Test", &tiglHandle));
+
+    auto& config           = tigl::CCPACSConfigurationManager::GetInstance().GetConfiguration(tiglHandle);
+    auto& wing             = config.GetWing(1);
+    auto& componentSegment = static_cast<tigl::CCPACSWingComponentSegment&>(wing.GetComponentSegment(1));
+    auto& led = componentSegment.GetControlSurfaces()->GetLeadingEdgeDevices()->GetLeadingEdgeDevice("InnerLED");
+
+    PNamedShape flap;
+    ASSERT_NO_THROW(flap = led.GetFlapShape());
+    ASSERT_TRUE(flap);
+    BRepCheck_Analyzer flapCheck(flap->Shape());
+    EXPECT_TRUE(flapCheck.IsValid());
+    GProp_GProps props;
+    BRepGProp::VolumeProperties(flap->Shape(), props);
+    EXPECT_GT(props.Mass(), 0.);
+
+    PNamedShape loft;
+    ASSERT_NO_THROW(loft = wing.GetLoft());
+    BRepCheck_Analyzer loftCheck(loft->Shape());
+    EXPECT_TRUE(loftCheck.IsValid());
+
+    ASSERT_EQ(TIGL_SUCCESS, tiglCloseCPACSConfiguration(tiglHandle));
+    ASSERT_EQ(SUCCESS, tixiCloseDocument(tixiHandle));
+}
+
 // parameters: modified element (uid, path) and its angle in degree
 class TiglHingeLineRotation : public ::testing::TestWithParam<std::tuple<std::pair<std::string, std::string>, double>>
 {
