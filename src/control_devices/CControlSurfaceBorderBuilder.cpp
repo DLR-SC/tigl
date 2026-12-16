@@ -22,6 +22,9 @@
 #include "tiglcommonfunctions.h"
 #include "CTiglIntersectionCalculation.h"
 
+#include <Bnd_Box.hxx>
+#include <BRepBndLib.hxx>
+
 #include <gp_Vec.hxx>
 #include <Geom_Plane.hxx>
 #include <Geom2dAPI_Interpolate.hxx>
@@ -68,6 +71,65 @@ CControlSurfaceBorderBuilder::CControlSurfaceBorderBuilder(const CTiglControlSur
     : _wingShape(wingShape)
     , _coords(coords)
 {
+    if (_wingShape.IsNull()) {
+        return;
+    }
+
+    Bnd_Box box;
+    BRepBndLib::Add(_wingShape, box);
+    if (box.IsVoid()) {
+        return;
+    }
+
+    double xmin, ymin, zmin, xmax, ymax, zmax;
+    box.Get(xmin, ymin, zmin, xmax, ymax, zmax);
+
+    const gp_Pln plane = _coords.getPlane();
+    _wingMin2d = gp_Pnt2d(Precision::Infinite(), Precision::Infinite());
+    _wingMax2d = gp_Pnt2d(-Precision::Infinite(), -Precision::Infinite());
+    for (double x : {xmin, xmax}) {
+        for (double y : {ymin, ymax}) {
+            for (double z : {zmin, zmax}) {
+                const gp_Pnt2d p2d = ProjectPointOnPlane(plane, gp_Pnt(x, y, z));
+                _wingMin2d.SetX(std::min(_wingMin2d.X(), p2d.X()));
+                _wingMin2d.SetY(std::min(_wingMin2d.Y(), p2d.Y()));
+                _wingMax2d.SetX(std::max(_wingMax2d.X(), p2d.X()));
+                _wingMax2d.SetY(std::max(_wingMax2d.Y(), p2d.Y()));
+            }
+        }
+    }
+    _hasWingExtents = true;
+}
+
+double CControlSurfaceBorderBuilder::getFarX(const gp_Pnt2d& le2d, const gp_Pnt2d& te2d,
+                                             double offsetFactor) const
+{
+    if (!_hasWingExtents) {
+        return le2d.X() + offsetFactor * (te2d.X() - le2d.X());
+    }
+
+    // Per CPACS, the leading/trailing edge of a control surface is defined by the outer shape of
+    // the wing segments, including kinks that are not explicitly modeled in the control surface.
+    // Extend the border wire beyond the whole wing extents in the border plane, so that the
+    // resulting shape also covers a leading/trailing edge kink between the inner and outer border.
+    double margin = _wingMax2d.X() - _wingMin2d.X();
+    if (margin <= 0.) {
+        margin = std::max(_wingMax2d.Y() - _wingMin2d.Y(), std::abs(te2d.X() - le2d.X()));
+    }
+    if (offsetFactor < 0.) {
+        return _wingMin2d.X() - margin;
+    }
+    return _wingMax2d.X() + margin;
+}
+
+double CControlSurfaceBorderBuilder::getOuterY(double currentYMax) const
+{
+    if (!_hasWingExtents) {
+        return currentYMax;
+    }
+
+    const double wingY = std::max(std::abs(_wingMin2d.Y()), std::abs(_wingMax2d.Y()));
+    return std::max(currentYMax, 2. * wingY);
 }
 
 CControlSurfaceBorderBuilder::~CControlSurfaceBorderBuilder()
@@ -157,14 +219,14 @@ TopoDS_Wire CControlSurfaceBorderBuilder::borderSimpleImpl(double xsiUpper, doub
     }
 
     // compute some extra points with enough offset, to close the wire outside the wing
-    double ymax          = std::max(fabs(lp2d.Y()), fabs(up2d.Y())) * fabs(offset_factor);
+    double ymax          = getOuterY(std::max(fabs(lp2d.Y()), fabs(up2d.Y())) * fabs(offset_factor));
     double alphaUp       = (ymax - up2d.Y()) / upNorm2d.Y();
     double alphaLo       = (-ymax - lp2d.Y()) / loNorm2d.Y();
 
     gp_Pnt2d upFront2d = up2d.XY() + alphaUp * upNorm2d.XY();
     gp_Pnt2d loFront2d = lp2d.XY() + alphaLo * loNorm2d.XY();
 
-    double xmax = _le2d.X() + offset_factor * (_te2d.X() - _le2d.X());
+    double xmax = getFarX(_le2d, _te2d, offset_factor);
 
     gp_Pnt2d upBack2d(xmax, ymax);
     gp_Pnt2d loBack2d(xmax, -ymax);
@@ -256,14 +318,14 @@ TopoDS_Wire CControlSurfaceBorderBuilder::borderWithInnerShapeImpl(double relHei
     BRepLib::BuildCurves3d(innerEdge);
 
     // compute some extra points with enough offset, to close the wire outside the wing
-    double ymax    = std::max(fabs(_lp2d.Y()), fabs(_up2d.Y())) * fabs(offset_factor);
+    double ymax    = getOuterY(std::max(fabs(_lp2d.Y()), fabs(_up2d.Y())) * fabs(offset_factor));
     double alphaUp = (ymax - _up2d.Y()) / upNorm2d.Y();
     double alphaLo = (-ymax - _lp2d.Y()) / loNorm2d.Y();
 
     gp_Pnt2d upFront2d = _up2d.XY() + alphaUp * upNorm2d.XY();
     gp_Pnt2d loFront2d = _lp2d.XY() + alphaLo * loNorm2d.XY();
 
-    double xmax = _le2d.X() + offset_factor * (_te2d.X() - _le2d.X());
+    double xmax = getFarX(_le2d, _te2d, offset_factor);
 
     gp_Pnt2d upBack2d(xmax, ymax);
     gp_Pnt2d loBack2d(xmax, -ymax);
@@ -317,6 +379,19 @@ void CControlSurfaceBorderBuilder::computeSkinPointsImpl(double xsi, gp_Pnt2d& p
         result.tangent     = tan2d;
         intersections.push_back(result);
     }
+
+    // If the intersection line lies on a section boundary between two wing segments, the
+    // intersection with both adjacent faces is reported. Remove these duplicate hits.
+    std::sort(intersections.begin(), intersections.end(),
+              [](const Intersection2dResult& a, const Intersection2dResult& b) {
+                  return a.parmOnFirst < b.parmOnFirst;
+              });
+    intersections.erase(
+        std::unique(intersections.begin(), intersections.end(),
+                    [](const Intersection2dResult& a, const Intersection2dResult& b) {
+                        return a.pnt.Distance(b.pnt) < 1e-6;
+                    }),
+        intersections.end());
 
     if (intersections.size() != 2) {
         throw CTiglError("Failed to compute Skin Points. Number of intersections is not 2");

@@ -104,9 +104,20 @@ private:
     TopoDS_Wire borderWithInnerShapeImpl(double rTEHeight, double xsiTail, double xsiTEUpper, double xsiTELower, double offset);
     void computeSkinPointsImpl(double xsi, gp_Pnt2d& pntUp, gp_Vec2d& tangentUp, gp_Pnt2d& pntLo, gp_Vec2d& tanLo);
     void computeSkinPoints(double xsiUpper, double xsiLower);
-    
+
+    /// Returns the coordinate of the far outside edge along the border x-axis,
+    /// based on the extents of the whole wing projected into the border plane.
+    double getFarX(const gp_Pnt2d& le2d, const gp_Pnt2d& te2d, double offsetFactor) const;
+
+    /// Returns a half height that safely encloses the whole wing in the border plane.
+    double getOuterY(double currentYMax) const;
+
     TopoDS_Shape _wingShape;
     const CTiglControlSurfaceBorderCoordinateSystem& _coords;
+
+    bool _hasWingExtents = false;
+    gp_Pnt2d _wingMin2d;
+    gp_Pnt2d _wingMax2d;
     
     gp_Pnt2d _up2d, _lp2d;
     gp_Vec2d _upTan2d, _loTan2d;
