@@ -37,6 +37,18 @@ Changes since last release
   - Added a `TIGL_WARNINGS_AS_ERRORS` CMake option (default `ON`) that treats compiler warnings
     in TiGL's own targets as errors, so new ones are caught immediately instead of accumulating ([#1441](https://github.com/DLR-SC/tigl/pull/1441))
   - Add a `doc` task to pixi for building the generated TiGL documentation ([#1447](https://github.com/DLR-SC/tigl/issues/1447))
+  - Upstreamed the patches of the conda-forge `tigl` feedstock ([#1483](https://github.com/DLR-SC/tigl/issues/1483)):
+    - Fix building the python bindings with SWIG >= 4.5, which removed `PyString_FromString`
+    - Fix building against an external Boost >= 1.89, which removed the (header-only since 1.69)
+      Boost.System stub library and its CMake config
+    - New CMake option `TIGL_CREATOR_BUNDLE_DEPENDENCIES` (default `ON`). Turn it off to stop
+      copying the compiler runtime, tixi, glog and Qt DLLs and the Qt plugins next to the
+      TiGLCreator executable on Windows, e.g. when a package manager provides these dependencies.
+    - New CMake option `TIGL_USE_INSTALLED_LIBRARY` (default `OFF`), which builds only the bindings
+      against an installed TiGL (installed with `TIGL_BINDINGS_INSTALL_CPP=ON`). This way the
+      library can be built once and the python bindings separately for each python version.
+    - New CMake option `TIGL_INSTALL_STATIC_LIBRARY` (default `ON`). Turn it off to install the
+      internal C++ headers (`TIGL_BINDINGS_INSTALL_CPP=ON`) without the static `tigl3` library.
 
 - Fixes
 
