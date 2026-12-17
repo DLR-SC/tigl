@@ -219,6 +219,8 @@ target_include_directories(tigl3_cpp INTERFACE
 )
 
 target_link_libraries(tigl3_cpp INTERFACE ${OpenCASCADE_LIBRARIES} Boost::boost Boost::disable_autolinking)
+# the installed headers use C++17 (e.g. std::optional)
+target_compile_features(tigl3_cpp INTERFACE cxx_std_17)
 
 if (TARGET glog::glog)
   target_link_libraries (tigl3_cpp INTERFACE glog::glog)

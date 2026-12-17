@@ -19,6 +19,9 @@ Changes since last release
   - Added `GetInnerHingePoint()` and `GetOuterHingePoint()` to `CCPACSTrailingEdgeDevice` and
     `CCPACSLeadingEdgeDevice`, making the hinge line of control surfaces accessible from C++ and the
     Python bindings
+  - Fixed the installed `tigl3_cpp` CMake package: `tigl3_cpp-config.cmake` never searched for an external
+    Boost, so `Boost::boost` was undefined for consumers, and the `tigl3_cpp` target now requires C++17
+    ([#1509](https://github.com/DLR-SC/tigl/issues/1509))
 
 - New API functions
 

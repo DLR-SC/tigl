@@ -11,8 +11,15 @@ if (NOT tigl3_FOUND)
 endif()
 
 
-if (@BOOST_FOUND@)
-  find_package(Boost COMPONENTS filesystem thread atomic chrono date_time REQUIRED)
+# tigl3_cpp links Boost::boost and Boost::disable_autolinking, so an external Boost is always needed.
+# The static tigl3 library (TIGL_INSTALL_STATIC_LIBRARY) also links the compiled boost libraries.
+# With TIGL_USE_INTERNAL_BOOST, the bundled boost targets are part of tigl3_cpp-targets instead.
+if (NOT @TIGL_USE_INTERNAL_BOOST@)
+  if (@TIGL_INSTALL_STATIC_LIBRARY@)
+    find_dependency(Boost COMPONENTS filesystem thread atomic chrono date_time)
+  else()
+    find_dependency(Boost)
+  endif()
 endif()
 
 set (OCC_LIBS_REQUIRED "@OCC_LIBS@")
