@@ -63,9 +63,11 @@ CPACSStructuralProfile
 CPACSSheetList
 CPACSControlSurfaceBorderTrailingEdge
 CPACSControlSurfaceBorderLeadingEdge
+CPACSControlSurfaceBorderSpoiler
 CPACSControlSurfaceHingePoint
 CPACSControlSurfaceOuterShapeTrailingEdge
 CPACSControlSurfaceOuterShapeLeadingEdge
+CPACSControlSurfaceOuterShapeSpoiler
 CPACSControlSurfacePath
 CPACSControlSurfaceStep
 CPACSControlSurfaceSteps
@@ -84,6 +86,8 @@ CPACSTrailingEdgeDevice
 CPACSTrailingEdgeDevices
 CPACSLeadingEdgeDevice
 CPACSLeadingEdgeDevices
+CPACSSpoiler
+CPACSSpoilers
 CPACSDoorAssemblyPosition
 CPACSStringer
 CPACSStringerFramePosition

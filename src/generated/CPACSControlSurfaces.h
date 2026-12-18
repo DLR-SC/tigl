@@ -22,6 +22,7 @@
 #include <string>
 #include <tixi.h>
 #include "CPACSLeadingEdgeDevices.h"
+#include "CPACSSpoilers.h"
 #include "CPACSTrailingEdgeDevices.h"
 #include "CreateIfNotExists.h"
 #include "tigl_internal.h"
@@ -69,11 +70,17 @@ namespace generated
         TIGL_EXPORT virtual const boost::optional<CPACSTrailingEdgeDevices>& GetTrailingEdgeDevices() const;
         TIGL_EXPORT virtual boost::optional<CPACSTrailingEdgeDevices>& GetTrailingEdgeDevices();
 
+        TIGL_EXPORT virtual const boost::optional<CPACSSpoilers>& GetSpoilers() const;
+        TIGL_EXPORT virtual boost::optional<CPACSSpoilers>& GetSpoilers();
+
         TIGL_EXPORT virtual CPACSLeadingEdgeDevices& GetLeadingEdgeDevices(CreateIfNotExistsTag);
         TIGL_EXPORT virtual void RemoveLeadingEdgeDevices();
 
         TIGL_EXPORT virtual CPACSTrailingEdgeDevices& GetTrailingEdgeDevices(CreateIfNotExistsTag);
         TIGL_EXPORT virtual void RemoveTrailingEdgeDevices();
+
+        TIGL_EXPORT virtual CPACSSpoilers& GetSpoilers(CreateIfNotExistsTag);
+        TIGL_EXPORT virtual void RemoveSpoilers();
 
     protected:
         CCPACSWingComponentSegment* m_parent;
@@ -85,6 +92,9 @@ namespace generated
 
         /// Trailing edge devices of the componentSegment
         boost::optional<CPACSTrailingEdgeDevices> m_trailingEdgeDevices;
+
+        /// Spoilers of the componentSegment
+        boost::optional<CPACSSpoilers>            m_spoilers;
 
     private:
         CPACSControlSurfaces(const CPACSControlSurfaces&) = delete;

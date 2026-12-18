@@ -35,7 +35,7 @@ public:
 
     TIGL_EXPORT void GetFlapsShapes(ListPNamedShape& flapShapes) const;
 
-    using ControlDevice = std::variant<tigl::CCPACSTrailingEdgeDevice*, tigl::CCPACSLeadingEdgeDevice*>;
+    using ControlDevice = std::variant<tigl::CCPACSTrailingEdgeDevice*, tigl::CCPACSLeadingEdgeDevice*, tigl::CCPACSSpoiler*>;
 
 };
 }

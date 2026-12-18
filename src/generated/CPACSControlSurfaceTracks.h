@@ -30,6 +30,7 @@ namespace tigl
 class CTiglUIDManager;
 class CTiglUIDObject;
 class CCPACSLeadingEdgeDevice;
+class CCPACSSpoiler;
 class CCPACSTrailingEdgeDevice;
 
 namespace generated
@@ -38,6 +39,7 @@ namespace generated
 
     // This class is used in:
     // CPACSLeadingEdgeDevice
+    // CPACSSpoiler
     // CPACSTrailingEdgeDevice
 
     /// @brief Control surface tracks (mechnaical link between control
@@ -48,6 +50,7 @@ namespace generated
     {
     public:
         TIGL_EXPORT CPACSControlSurfaceTracks(CCPACSLeadingEdgeDevice* parent, CTiglUIDManager* uidMgr);
+        TIGL_EXPORT CPACSControlSurfaceTracks(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr);
         TIGL_EXPORT CPACSControlSurfaceTracks(CCPACSTrailingEdgeDevice* parent, CTiglUIDManager* uidMgr);
 
         TIGL_EXPORT virtual ~CPACSControlSurfaceTracks();
@@ -61,7 +64,7 @@ namespace generated
         template<typename P>
         P* GetParent()
         {
-            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceTracks");
+            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSSpoiler>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceTracks");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }
@@ -71,7 +74,7 @@ namespace generated
         template<typename P>
         const P* GetParent() const
         {
-            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceTracks");
+            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSSpoiler>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfaceTracks");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }

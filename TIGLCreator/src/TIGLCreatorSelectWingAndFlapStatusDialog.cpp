@@ -23,6 +23,7 @@
 #include "CCPACSConfiguration.h"
 #include "CCPACSTrailingEdgeDevice.h"
 #include "CCPACSLeadingEdgeDevice.h"
+#include "CCPACSSpoiler.h"
 #include "CCPACSWingComponentSegment.h"
 #include "CCPACSWing.h"
 #include "generated/CPACSControlSurfaceStep.h"
@@ -133,6 +134,10 @@ double TIGLCreatorSelectWingAndFlapStatusDialog::getFlapValue(std::string uid)
     else if (uidMgr().IsType<tigl::CCPACSLeadingEdgeDevice>(uid)) {
         auto& led = uidMgr().ResolveObject<tigl::CCPACSLeadingEdgeDevice>(uid);
         return led.GetControlParameter();
+    }
+    else if (uidMgr().IsType<tigl::CCPACSSpoiler>(uid)) {
+        auto& spoiler = uidMgr().ResolveObject<tigl::CCPACSSpoiler>(uid);
+        return spoiler.GetControlParameter();
     }
     else {
         throw tigl::CTiglError("getFlapValue: UID not found", TIGL_UID_ERROR);
@@ -249,6 +254,13 @@ void TIGLCreatorSelectWingAndFlapStatusDialog::drawGUI()
                 devices.emplace_back(device.get());
             }
         }
+        if (controlSurfaces->GetSpoilers().is_initialized()) {
+            for (auto& device : controlSurfaces->GetSpoilers()->GetSpoilers()) {
+                if (!device || !ui->checkSpoiler->isChecked())
+                    continue;
+                devices.emplace_back(device.get());
+            }
+        }
     }
 
     auto* tableWidget = new QTableWidget(static_cast<int>(devices.size()), 4);
@@ -324,6 +336,18 @@ void TIGLCreatorSelectWingAndFlapStatusDialog::updateWidgets(std::string control
         elms.controlParamBox->setValue(rotationdata.controlParam);
         elms.rotAngleLabel->setText(textRot);
         led.SetControlParameter(rotationdata.controlParam);
+    }
+    else if (uidMgr().IsType<tigl::CCPACSSpoiler>(controlSurfaceDeviceUID)) {
+        auto& spoiler = uidMgr().ResolveObject<tigl::CCPACSSpoiler>(controlSurfaceDeviceUID);
+        auto rotationdata = getRotation(&spoiler, controlParam);
+        int sliderVal     = static_cast<int>(Mix(elms.slider->minimum(), elms.slider->maximum(), rotationdata.factor));
+
+        QString textRot = QString::number(rotationdata.rotation);
+
+        elms.slider->setValue(sliderVal);
+        elms.controlParamBox->setValue(rotationdata.controlParam);
+        elms.rotAngleLabel->setText(textRot);
+        spoiler.SetControlParameter(rotationdata.controlParam);
     }
 }
 

@@ -30,12 +30,14 @@ namespace tigl
 class CTiglUIDManager;
 class CTiglUIDObject;
 class CCPACSLeadingEdgeDevice;
+class CCPACSSpoiler;
 class CCPACSTrailingEdgeDevice;
 
 namespace generated
 {
     // This class is used in:
     // CPACSLeadingEdgeDevice
+    // CPACSSpoiler
     // CPACSTrailingEdgeDevice
 
     /// @brief Definition of the deflection path of the control
@@ -71,6 +73,7 @@ namespace generated
     {
     public:
         TIGL_EXPORT CPACSControlSurfacePath(CCPACSLeadingEdgeDevice* parent, CTiglUIDManager* uidMgr);
+        TIGL_EXPORT CPACSControlSurfacePath(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr);
         TIGL_EXPORT CPACSControlSurfacePath(CCPACSTrailingEdgeDevice* parent, CTiglUIDManager* uidMgr);
 
         TIGL_EXPORT virtual ~CPACSControlSurfacePath();
@@ -84,7 +87,7 @@ namespace generated
         template<typename P>
         P* GetParent()
         {
-            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfacePath");
+            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSSpoiler>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfacePath");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }
@@ -94,7 +97,7 @@ namespace generated
         template<typename P>
         const P* GetParent() const
         {
-            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfacePath");
+            static_assert(std::is_same<P, CCPACSLeadingEdgeDevice>::value || std::is_same<P, CCPACSSpoiler>::value || std::is_same<P, CCPACSTrailingEdgeDevice>::value, "template argument for P is not a parent class of CPACSControlSurfacePath");
             if (!IsParent<P>()) {
                 throw CTiglError("bad parent");
             }

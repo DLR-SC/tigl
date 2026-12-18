@@ -72,13 +72,13 @@
      </item>
      <item>
       <widget class="QCheckBox" name="checkSpoiler">
-       <property name="enabled">
-        <bool>false</bool>
-       </property>
        <property name="text">
         <string>Spoilers</string>
        </property>
        <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="tristate">
         <bool>false</bool>
        </property>
       </widget>

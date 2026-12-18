@@ -46,6 +46,11 @@ CCPACSWingCSStructure::CCPACSWingCSStructure(CCPACSLeadingEdgeDevice* parent, CT
 {
 }
 
+CCPACSWingCSStructure::CCPACSWingCSStructure(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr)
+    : generated::CPACSWingComponentSegmentStructure(parent, uidMgr)
+{
+}
+
 int CCPACSWingCSStructure::GetSparSegmentCount() const
 {
     if (m_spars) {

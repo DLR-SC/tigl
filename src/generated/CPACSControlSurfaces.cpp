@@ -99,6 +99,17 @@ namespace generated
             }
         }
 
+        // read element spoilers
+        if (tixi::TixiCheckElement(tixiHandle, xpath + "/spoilers")) {
+            m_spoilers = boost::in_place(reinterpret_cast<CCPACSControlSurfaces*>(this), m_uidMgr);
+            try {
+                m_spoilers->ReadCPACS(tixiHandle, xpath + "/spoilers");
+            } catch(const std::exception& e) {
+                LOG(ERROR) << "Failed to read spoilers at xpath " << xpath << ": " << e.what();
+                m_spoilers = boost::none;
+            }
+        }
+
     }
 
     void CPACSControlSurfaces::WriteCPACS(const TixiDocumentHandle& tixiHandle, const std::string& xpath) const
@@ -125,6 +136,17 @@ namespace generated
             }
         }
 
+        // write element spoilers
+        if (m_spoilers) {
+            tixi::TixiCreateElementIfNotExists(tixiHandle, xpath + "/spoilers");
+            m_spoilers->WriteCPACS(tixiHandle, xpath + "/spoilers");
+        }
+        else {
+            if (tixi::TixiCheckElement(tixiHandle, xpath + "/spoilers")) {
+                tixi::TixiRemoveElement(tixiHandle, xpath + "/spoilers");
+            }
+        }
+
     }
 
     const boost::optional<CPACSLeadingEdgeDevices>& CPACSControlSurfaces::GetLeadingEdgeDevices() const
@@ -145,6 +167,16 @@ namespace generated
     boost::optional<CPACSTrailingEdgeDevices>& CPACSControlSurfaces::GetTrailingEdgeDevices()
     {
         return m_trailingEdgeDevices;
+    }
+
+    const boost::optional<CPACSSpoilers>& CPACSControlSurfaces::GetSpoilers() const
+    {
+        return m_spoilers;
+    }
+
+    boost::optional<CPACSSpoilers>& CPACSControlSurfaces::GetSpoilers()
+    {
+        return m_spoilers;
     }
 
     CPACSLeadingEdgeDevices& CPACSControlSurfaces::GetLeadingEdgeDevices(CreateIfNotExistsTag)
@@ -169,6 +201,18 @@ namespace generated
     void CPACSControlSurfaces::RemoveTrailingEdgeDevices()
     {
         m_trailingEdgeDevices = boost::none;
+    }
+
+    CPACSSpoilers& CPACSControlSurfaces::GetSpoilers(CreateIfNotExistsTag)
+    {
+        if (!m_spoilers)
+            m_spoilers = boost::in_place(reinterpret_cast<CCPACSControlSurfaces*>(this), m_uidMgr);
+        return *m_spoilers;
+    }
+
+    void CPACSControlSurfaces::RemoveSpoilers()
+    {
+        m_spoilers = boost::none;
     }
 
 } // namespace generated

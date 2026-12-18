@@ -95,6 +95,8 @@
 #include "CCPACSTrailingEdgeDevice.h"
 #include "generated/CPACSLeadingEdgeDevices.h"
 #include "CCPACSLeadingEdgeDevice.h"
+#include "generated/CPACSSpoilers.h"
+#include "CCPACSSpoiler.h"
 #include "CCPACSFuselage.h"
 
 #define max(a, b) ((a) > (b) ? (a) : (b))
@@ -1333,6 +1335,18 @@ bool TIGLCreatorDocument::drawWingFlaps(tigl::CCPACSWing& wing)
                     drawWingFlap(led->GetUID().c_str());
                 }
             }
+
+            if (auto& spoilers = pcs->GetControlSurfaces()->GetSpoilers()) {
+                for (auto& spoiler : spoilers->GetSpoilers()) {
+                    auto objs = app->getScene()->GetShapeManager().GetIObjectsFromShapeName(spoiler->GetUID());
+                    // remove old wireframe flap shapes
+                    for (auto& obj : objs) {
+                        app->getScene()->getContext()->Remove(obj, Standard_True);
+                        app->getScene()->GetShapeManager().removeObject(obj);
+                    }
+                    drawWingFlap(spoiler->GetUID().c_str());
+                }
+            }
         }
         app->getScene()->updateViewer();
     }
@@ -1427,6 +1441,20 @@ void TIGLCreatorDocument::drawWingFlap(const QString& uid)
             }
             updateFlapTransform(led->GetUID());
         }
+
+        else if (*obj.type == typeid(tigl::CCPACSSpoiler)) {
+            auto* spoiler = static_cast<tigl::CCPACSSpoiler*>(obj.ptr);
+            app->getScene()->displayShape(spoiler->GetLoft(), false, Quantity_NOC_GREEN);
+
+            // if the spoiler has a mirrored loft, display it too (not mirrored), to later update its transform and then mirror it
+            PNamedShape mirrored_loft = spoiler->GetMirroredLoft();
+            if (mirrored_loft) {
+                PNamedShape mirror_named(new CNamedShape(spoiler->GetLoft()->Shape(), (spoiler->GetUID() + ":mirrored").c_str()));
+                auto mirror_shape = app->getScene()->displayShape(mirror_named, false, Quantity_NOC_GREEN);
+                app->getScene()->GetShapeManager().addObject(spoiler->GetUID(), mirror_shape);
+            }
+            updateFlapTransform(spoiler->GetUID());
+        }
     }
     catch (const tigl::CTiglError& ex) {
         displayError(ex.what(), "Error");
@@ -1465,6 +1493,22 @@ void TIGLCreatorDocument::updateFlapTransform(const std::string& controlUID)
 
     else if (*obj.type == typeid(tigl::CCPACSLeadingEdgeDevice)) {
         auto* controlSurfaceDevice = static_cast<tigl::CCPACSLeadingEdgeDevice*>(obj.ptr);
+        try {
+            trsf = controlSurfaceDevice->GetFlapTransform();
+
+            flaps =
+                app->getScene()->GetShapeManager().GetIObjectsFromShapeName(controlSurfaceDevice->GetUID());
+            mflaps =
+                app->getScene()->GetShapeManager().GetIObjectsFromShapeName(controlSurfaceDevice->GetUID()+":mirrored");
+        }
+        catch (...) {
+            displayError(QString("Error computing control surface device '%1'").arg(controlUID.c_str()),
+            QString("Error"));
+        }
+    }
+
+    else if (*obj.type == typeid(tigl::CCPACSSpoiler)) {
+        auto* controlSurfaceDevice = static_cast<tigl::CCPACSSpoiler*>(obj.ptr);
         try {
             trsf = controlSurfaceDevice->GetFlapTransform();
 
@@ -1556,6 +1600,16 @@ void TIGLCreatorDocument::removeWingFlaps(const QString& Uid)
                 }
             }
         }   
+        if (auto& spoilers = cs.GetControlSurfaces()->GetSpoilers()) {
+            for (auto& spoiler : spoilers->GetSpoilers()) {
+                auto objs = app->getScene()->GetShapeManager().GetIObjectsFromShapeName(spoiler->GetUID());
+                // remove spoiler shapes
+                for (auto& obj : objs) {
+                    app->getScene()->getContext()->Remove(obj, Standard_True);
+                    app->getScene()->GetShapeManager().removeObject(obj);
+                }
+            }
+        }
     }
 }
 

@@ -17,6 +17,7 @@
 
 #include <cassert>
 #include "CCPACSControlSurfaceOuterShapeLeadingEdge.h"
+#include "CCPACSControlSurfaceOuterShapeSpoiler.h"
 #include "CCPACSControlSurfaceOuterShapeTrailingEdge.h"
 #include "CPACSControlSurfaceAirfoil.h"
 #include "CPACSControlSurfaceContours.h"
@@ -38,6 +39,14 @@ namespace generated
         m_parentType = &typeid(CCPACSControlSurfaceOuterShapeLeadingEdge);
     }
 
+    CPACSControlSurfaceContours::CPACSControlSurfaceContours(CCPACSControlSurfaceOuterShapeSpoiler* parent, CTiglUIDManager* uidMgr)
+        : m_uidMgr(uidMgr)
+    {
+        //assert(parent != NULL);
+        m_parent = parent;
+        m_parentType = &typeid(CCPACSControlSurfaceOuterShapeSpoiler);
+    }
+
     CPACSControlSurfaceContours::CPACSControlSurfaceContours(CCPACSControlSurfaceOuterShapeTrailingEdge* parent, CTiglUIDManager* uidMgr)
         : m_uidMgr(uidMgr)
     {
@@ -56,6 +65,9 @@ namespace generated
             if (IsParent<CCPACSControlSurfaceOuterShapeLeadingEdge>()) {
                 return GetParent<CCPACSControlSurfaceOuterShapeLeadingEdge>()->GetNextUIDParent();
             }
+            if (IsParent<CCPACSControlSurfaceOuterShapeSpoiler>()) {
+                return GetParent<CCPACSControlSurfaceOuterShapeSpoiler>()->GetNextUIDParent();
+            }
             if (IsParent<CCPACSControlSurfaceOuterShapeTrailingEdge>()) {
                 return GetParent<CCPACSControlSurfaceOuterShapeTrailingEdge>()->GetNextUIDParent();
             }
@@ -68,6 +80,9 @@ namespace generated
         if (m_parent) {
             if (IsParent<CCPACSControlSurfaceOuterShapeLeadingEdge>()) {
                 return GetParent<CCPACSControlSurfaceOuterShapeLeadingEdge>()->GetNextUIDParent();
+            }
+            if (IsParent<CCPACSControlSurfaceOuterShapeSpoiler>()) {
+                return GetParent<CCPACSControlSurfaceOuterShapeSpoiler>()->GetNextUIDParent();
             }
             if (IsParent<CCPACSControlSurfaceOuterShapeTrailingEdge>()) {
                 return GetParent<CCPACSControlSurfaceOuterShapeTrailingEdge>()->GetNextUIDParent();

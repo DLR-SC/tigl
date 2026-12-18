@@ -17,6 +17,7 @@
 
 #include <cassert>
 #include "CCPACSLeadingEdgeDevice.h"
+#include "CCPACSSpoiler.h"
 #include "CCPACSTrailingEdgeDevice.h"
 #include "CPACSControlSurfaceTracks.h"
 #include "CPACSControlSurfaceTrackType.h"
@@ -38,6 +39,14 @@ namespace generated
         m_parentType = &typeid(CCPACSLeadingEdgeDevice);
     }
 
+    CPACSControlSurfaceTracks::CPACSControlSurfaceTracks(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr)
+        : m_uidMgr(uidMgr)
+    {
+        //assert(parent != NULL);
+        m_parent = parent;
+        m_parentType = &typeid(CCPACSSpoiler);
+    }
+
     CPACSControlSurfaceTracks::CPACSControlSurfaceTracks(CCPACSTrailingEdgeDevice* parent, CTiglUIDManager* uidMgr)
         : m_uidMgr(uidMgr)
     {
@@ -56,6 +65,9 @@ namespace generated
             if (IsParent<CCPACSLeadingEdgeDevice>()) {
                 return GetParent<CCPACSLeadingEdgeDevice>();
             }
+            if (IsParent<CCPACSSpoiler>()) {
+                return GetParent<CCPACSSpoiler>();
+            }
             if (IsParent<CCPACSTrailingEdgeDevice>()) {
                 return GetParent<CCPACSTrailingEdgeDevice>();
             }
@@ -68,6 +80,9 @@ namespace generated
         if (m_parent) {
             if (IsParent<CCPACSLeadingEdgeDevice>()) {
                 return GetParent<CCPACSLeadingEdgeDevice>();
+            }
+            if (IsParent<CCPACSSpoiler>()) {
+                return GetParent<CCPACSSpoiler>();
             }
             if (IsParent<CCPACSTrailingEdgeDevice>()) {
                 return GetParent<CCPACSTrailingEdgeDevice>();

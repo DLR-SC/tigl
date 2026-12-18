@@ -20,6 +20,7 @@
 #include "generated/CPACSControlSurfaceAirfoil.h"
 #include "CCPACSControlSurfaceBorderTrailingEdge.h"
 #include "CCPACSControlSurfaceBorderLeadingEdge.h"
+#include "CCPACSControlSurfaceBorderSpoiler.h"
 #include "generated/CPACSControlSurfaceSkinCutOutBorder.h"
 #include "generated/CPACSControlSurfaceTrackType.h"
 #include "generated/CPACSCutOutProfile.h"
@@ -43,6 +44,11 @@ CCPACSEtaIsoLine::CCPACSEtaIsoLine(CCPACSControlSurfaceBorderTrailingEdge* paren
 }
 
 CCPACSEtaIsoLine::CCPACSEtaIsoLine(CCPACSControlSurfaceBorderLeadingEdge* parent, CTiglUIDManager* uidMgr)
+    : generated::CPACSEtaIsoLine(parent, uidMgr)
+{
+}
+
+CCPACSEtaIsoLine::CCPACSEtaIsoLine(CCPACSControlSurfaceBorderSpoiler* parent, CTiglUIDManager* uidMgr)
     : generated::CPACSEtaIsoLine(parent, uidMgr)
 {
 }

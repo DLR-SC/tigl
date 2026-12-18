@@ -43,6 +43,8 @@ class CCPACSControlSurfaceWingCutOut : public generated::CPACSControlSurfaceWing
 public:
     TIGL_EXPORT CCPACSControlSurfaceWingCutOut(CCPACSTrailingEdgeDevice* parent, CTiglUIDManager* uidMgr);
     TIGL_EXPORT CCPACSControlSurfaceWingCutOut(CCPACSLeadingEdgeDevice* parent, CTiglUIDManager* uidMgr);
+    /// A wingCutOut of a spoiler is read and written, but ignored for the geometry
+    TIGL_EXPORT CCPACSControlSurfaceWingCutOut(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr);
 
     TIGL_EXPORT PNamedShape GetLoft(PNamedShape wingCleanShape, const CCPACSControlSurfaceOuterShapeTrailingEdge&,
                                     const gp_Vec& upDir) const;

@@ -17,6 +17,7 @@
 
 #include <cassert>
 #include "CCPACSLeadingEdgeDevice.h"
+#include "CCPACSSpoiler.h"
 #include "CCPACSTrailingEdgeDevice.h"
 #include "CPACSControlSurfaceWingCutOut.h"
 #include "CTiglError.h"
@@ -39,6 +40,16 @@ namespace generated
         m_parentType = &typeid(CCPACSLeadingEdgeDevice);
     }
 
+    CPACSControlSurfaceWingCutOut::CPACSControlSurfaceWingCutOut(CCPACSSpoiler* parent, CTiglUIDManager* uidMgr)
+        : m_uidMgr(uidMgr)
+        , m_upperSkin(reinterpret_cast<CCPACSControlSurfaceWingCutOut*>(this), m_uidMgr)
+        , m_lowerSkin(reinterpret_cast<CCPACSControlSurfaceWingCutOut*>(this), m_uidMgr)
+    {
+        //assert(parent != NULL);
+        m_parent = parent;
+        m_parentType = &typeid(CCPACSSpoiler);
+    }
+
     CPACSControlSurfaceWingCutOut::CPACSControlSurfaceWingCutOut(CCPACSTrailingEdgeDevice* parent, CTiglUIDManager* uidMgr)
         : m_uidMgr(uidMgr)
         , m_upperSkin(reinterpret_cast<CCPACSControlSurfaceWingCutOut*>(this), m_uidMgr)
@@ -59,6 +70,9 @@ namespace generated
             if (IsParent<CCPACSLeadingEdgeDevice>()) {
                 return GetParent<CCPACSLeadingEdgeDevice>();
             }
+            if (IsParent<CCPACSSpoiler>()) {
+                return GetParent<CCPACSSpoiler>();
+            }
             if (IsParent<CCPACSTrailingEdgeDevice>()) {
                 return GetParent<CCPACSTrailingEdgeDevice>();
             }
@@ -71,6 +85,9 @@ namespace generated
         if (m_parent) {
             if (IsParent<CCPACSLeadingEdgeDevice>()) {
                 return GetParent<CCPACSLeadingEdgeDevice>();
+            }
+            if (IsParent<CCPACSSpoiler>()) {
+                return GetParent<CCPACSSpoiler>();
             }
             if (IsParent<CCPACSTrailingEdgeDevice>()) {
                 return GetParent<CCPACSTrailingEdgeDevice>();

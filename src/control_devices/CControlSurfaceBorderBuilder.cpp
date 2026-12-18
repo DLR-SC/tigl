@@ -182,6 +182,59 @@ TopoDS_Wire CControlSurfaceBorderBuilder::borderSimpleImpl(double xsiUpper, doub
     return result;
 }
 
+TopoDS_Wire CControlSurfaceBorderBuilder::borderSpoiler(double relHeightLE)
+{
+    if (relHeightLE < 0. || relHeightLE >= 1.) {
+        throw CTiglError("The relative height of a spoiler leading edge must be in [0, 1).");
+    }
+
+    gp_Pln plane  = _coords.getPlane();
+    gp_Pnt2d le2d = ProjectPointOnPlane(plane, _coords.getLe());
+    gp_Pnt2d te2d = ProjectPointOnPlane(plane, _coords.getTe());
+
+    // skin points at the device leading edge (xsi = 1) and trailing edge (xsi = 0)
+    gp_Pnt2d upLE, loLE, upTE, loTE;
+    gp_Vec2d dummyVec;
+    computeSkinPointsImpl(1., upLE, dummyVec, loLE, dummyVec);
+    computeSkinPointsImpl(0., upTE, dummyVec, loTE, dummyVec);
+
+    // lowest point of the front face
+    gp_Pnt2d frontLow = loLE.XY() * (1. - relHeightLE) + upLE.XY() * relHeightLE;
+
+    // Extend the lower side a little beyond the upper skin point at the trailing edge.
+    // There, the line has left the wing, so the wire can be closed outside of it
+    // without placing an edge exactly at the skin point.
+    gp_Vec2d lowerSideDir(frontLow, upTE);
+    if (lowerSideDir.Magnitude() < Precision::Confusion()) {
+        throw CTiglError("Degenerate spoiler border: the leading and trailing edge points coincide.");
+    }
+    lowerSideDir.Normalize();
+    const double chord = te2d.Distance(le2d);
+    gp_Pnt2d lowerSideEnd = upTE.XY() + 0.05 * chord * lowerSideDir.XY();
+
+    // close the wire well above the upper skin
+    const double thickness = upLE.Distance(loLE);
+    const double ymax      = std::max({upLE.Y(), upTE.Y(), lowerSideEnd.Y()}) + 5. * std::max(thickness, 0.1 * chord);
+
+    // the front face points along the line through frontLow and upLE
+    gp_Vec2d frontDir(frontLow, upLE);
+    if (frontDir.Y() < Precision::Confusion()) {
+        throw CTiglError("Degenerate spoiler border: the front face has no height.");
+    }
+    gp_Pnt2d frontTop = frontLow.XY() + (ymax - frontLow.Y()) / frontDir.Y() * frontDir.XY();
+    gp_Pnt2d backTop(lowerSideEnd.X(), ymax);
+
+    Handle(Geom_Surface) surf = new Geom_Plane(plane);
+
+    BRepBuilderAPI_MakeWire wiremaker;
+    wiremaker.Add(pointsToEdge(surf, frontLow, lowerSideEnd));
+    wiremaker.Add(pointsToEdge(surf, lowerSideEnd, backTop));
+    wiremaker.Add(pointsToEdge(surf, backTop, frontTop));
+    wiremaker.Add(pointsToEdge(surf, frontTop, frontLow));
+
+    return wiremaker.Wire();
+}
+
 gp_Pnt2d CControlSurfaceBorderBuilder::upperPoint()
 {
     return _up2d;

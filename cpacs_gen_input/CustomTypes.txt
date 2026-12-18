@@ -127,10 +127,13 @@ CPACSWalls                                CCPACSWalls
 CPACSControlSurfaces                      CCPACSControlSurfaces
 CPACSControlSurfaceBorderTrailingEdge     CCPACSControlSurfaceBorderTrailingEdge
 CPACSControlSurfaceBorderLeadingEdge      CCPACSControlSurfaceBorderLeadingEdge
+CPACSControlSurfaceBorderSpoiler          CCPACSControlSurfaceBorderSpoiler
 CPACSTrailingEdgeDevice                   CCPACSTrailingEdgeDevice
 CPACSLeadingEdgeDevice                    CCPACSLeadingEdgeDevice
+CPACSSpoiler                              CCPACSSpoiler
 CPACSControlSurfaceOuterShapeTrailingEdge CCPACSControlSurfaceOuterShapeTrailingEdge
 CPACSControlSurfaceOuterShapeLeadingEdge  CCPACSControlSurfaceOuterShapeLeadingEdge
+CPACSControlSurfaceOuterShapeSpoiler      CCPACSControlSurfaceOuterShapeSpoiler
 CPACSControlSurfaceWingCutOut             CCPACSControlSurfaceWingCutOut
 CPACSControlSurfaceSteps                 CCPACSControlSurfaceSteps
 
