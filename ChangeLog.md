@@ -19,6 +19,10 @@ Changes since last release
   - Added `GetInnerHingePoint()` and `GetOuterHingePoint()` to `CCPACSTrailingEdgeDevice` and
     `CCPACSLeadingEdgeDevice`, making the hinge line of control surfaces accessible from C++ and the
     Python bindings
+  - The GitHub release packages now include the internal C++ bindings (`tigl3_cpp` CMake target, internal
+    headers and static library), consistent with the conda-forge `libtigl` package. The
+    `tigl3_cpp-config-version.cmake` file is now installed as well, so `find_package(tigl3_cpp <version>)`
+    works ([#1510](https://github.com/DLR-SC/tigl/issues/1510))
 
 - New API functions
 

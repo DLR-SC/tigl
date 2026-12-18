@@ -262,10 +262,11 @@ if (TIGL_BINDINGS_INSTALL_CPP)
              RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
              LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
              ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+             COMPONENT cpp_bindings
     )
 
     install(TARGETS tigl3_cpp EXPORT tigl3_cpp-targets COMPONENT cpp_bindings)
-    install (EXPORT tigl3_cpp-targets DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/tigl3_cpp)
+    install (EXPORT tigl3_cpp-targets DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/tigl3_cpp COMPONENT cpp_bindings)
     
     install(FILES ${CMAKE_CURRENT_BINARY_DIR}/tigl_config.h
         DESTINATION include/tigl3/internal COMPONENT cpp_bindings)
@@ -279,17 +280,19 @@ if (TIGL_BINDINGS_INSTALL_CPP)
         PATTERN "api/*" EXCLUDE
     )
 
-    install(FILES api/tigl_internal.h DESTINATION include/tigl3/internal/api)
-    
-    install (FILES
-      "${CMAKE_CURRENT_BINARY_DIR}/tigl3_cpp-config.cmake"
-      DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/tigl3_cpp)
+    install(FILES api/tigl_internal.h DESTINATION include/tigl3/internal/api COMPONENT cpp_bindings)
     
     write_basic_package_version_file(
       "${CMAKE_CURRENT_BINARY_DIR}/tigl3_cpp-config-version.cmake"
       VERSION ${TIGL_VERSION}
       COMPATIBILITY AnyNewerVersion
     )
+
+    install (FILES
+      "${CMAKE_CURRENT_BINARY_DIR}/tigl3_cpp-config.cmake"
+      "${CMAKE_CURRENT_BINARY_DIR}/tigl3_cpp-config-version.cmake"
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/tigl3_cpp
+      COMPONENT cpp_bindings)
 
 endif (TIGL_BINDINGS_INSTALL_CPP)
 
