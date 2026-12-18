@@ -89,6 +89,7 @@ configure = { cmd = [
     "-D", "TIGL_BINDINGS_PYTHON=ON",
     "-D", "TIGL_BINDINGS_MATLAB=ON",
     "-D", "TIGL_CREATOR=ON",
+    "-D", "TIGL_BINDINGS_INSTALL_CPP=ON",
     "-D", "OCE_STATIC_LIBS=OFF",
 ], depends-on = ["init-submodules"], args = [
         { "arg" = "config", "default"="Release"},
