@@ -110,6 +110,35 @@ class TestSimpleCpacs(unittest.TestCase):
         self.assertEqual(material, 'MyCellMat')
 ######      
         
+class TestCoordinateSystem(unittest.TestCase):
+
+    def setUp(self):
+        self.tixi = Tixi3()
+        self.tigl = Tigl3()
+        self.tixi.open('TestData/compseg-rotated.xml')
+        self.tigl.open(self.tixi, '')
+
+    def tearDown(self):
+        self.tigl.close()
+        self.tixi.close()
+
+    def test_getCoordinateSystemByUID(self):
+        # section: x scaled by sqrt(2), rotated by 45 deg about z
+        s = 0.5**0.5
+        expected = (0., 30., 0.,   # origin
+                    1., 1., 0.,    # x-axis
+                    -s, s, 0.,     # y-axis
+                    0., 0., 1.)    # z-axis
+        result = self.tigl.getCoordinateSystemByUID('D150_wing_1Section3ID')
+        self.assertEqual(len(result), 12)
+        for value, reference in zip(result, expected):
+            self.assertAlmostEqual(value, reference, 6)
+
+    def test_getCoordinateSystemByUID_unknownUID(self):
+        with self.assertRaises(Tigl3Exception) as context:
+            self.tigl.getCoordinateSystemByUID('nope')
+        self.assertEqual(context.exception.code, TiglReturnCode.TIGL_UID_ERROR)
+
 # Tests for tigl logging mechanism
 class TestTiglLogging(unittest.TestCase):
     def get_logs(self, loglevel):
