@@ -17,6 +17,7 @@
 */
 #include "test.h"
 #include "tigl.h"
+#include <cmath>
 
 class CoordinateSystem : public ::testing::Test
 {
