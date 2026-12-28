@@ -35,6 +35,7 @@
 #include "CCPACSConfiguration.h"
 #include "CCPACSConfigurationManager.h"
 #include "CTiglUIDManager.h"
+#include "CTiglCoordinateSystem.h"
 #include "CCPACSFuselage.h"
 #include "CCPACSWing.h"
 #include "CCPACSWingSection.h"
@@ -7837,6 +7838,60 @@ TiglReturnCode tiglComponentTransformPointToGlobal(TiglCPACSConfigurationHandle 
     }
     catch (...) {
         LOG(ERROR) << "Caught an exception in tiglComponentTransformPointToGlobal!";
+        return TIGL_ERROR;
+    }
+}
+
+TiglReturnCode tiglGetCoordinateSystemByUID(TiglCPACSConfigurationHandle cpacsHandle, const char* uid, double* originX,
+                                            double* originY, double* originZ, double* xAxisX, double* xAxisY,
+                                            double* xAxisZ, double* yAxisX, double* yAxisY, double* yAxisZ,
+                                            double* zAxisX, double* zAxisY, double* zAxisZ)
+{
+    if (!uid || !originX || !originY || !originZ || !xAxisX || !xAxisY || !xAxisZ || !yAxisX || !yAxisY || !yAxisZ ||
+        !zAxisX || !zAxisY || !zAxisZ) {
+        LOG(ERROR) << "Null pointer argument in "
+                      "tiglGetCoordinateSystemByUID";
+        return TIGL_NULL_POINTER;
+    }
+
+    try {
+        tigl::CCPACSConfigurationManager& manager = tigl::CCPACSConfigurationManager::GetInstance();
+        tigl::CCPACSConfiguration& config         = manager.GetConfiguration(cpacsHandle);
+
+        // local -> global, including the parentUID chain
+        const tigl::CTiglTransformation m = tigl::GetLocalToGlobalTransformation(config.GetUIDManager(), uid);
+
+        // columns 0-2: images of the unit vectors
+        *xAxisX = m.GetValue(0, 0);
+        *xAxisY = m.GetValue(1, 0);
+        *xAxisZ = m.GetValue(2, 0);
+
+        *yAxisX = m.GetValue(0, 1);
+        *yAxisY = m.GetValue(1, 1);
+        *yAxisZ = m.GetValue(2, 1);
+
+        *zAxisX = m.GetValue(0, 2);
+        *zAxisY = m.GetValue(1, 2);
+        *zAxisZ = m.GetValue(2, 2);
+
+        // column 3: translation
+        *originX = m.GetValue(0, 3);
+        *originY = m.GetValue(1, 3);
+        *originZ = m.GetValue(2, 3);
+
+        return TIGL_SUCCESS;
+    }
+    catch (const tigl::CTiglError& ex) {
+        LOG(ERROR) << ex.what();
+        return ex.getCode();
+    }
+    catch (std::exception& ex) {
+        LOG(ERROR) << ex.what();
+        return TIGL_ERROR;
+    }
+    catch (...) {
+        LOG(ERROR) << "Caught an exception in "
+                      "tiglGetCoordinateSystemByUID!";
         return TIGL_ERROR;
     }
 }

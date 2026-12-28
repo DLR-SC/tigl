@@ -5177,6 +5177,57 @@ TIGL_COMMON_EXPORT TiglReturnCode tiglComponentTransformPointToGlobal(TiglCPACSC
                                                                       double* globalX, double* globalY, double* globalZ);
 
 /**
+ * @brief Returns the local coordinate system of an object
+ *        in global coordinates
+ *
+ * A local point (x, y, z) is mapped to global coordinates by
+ * origin + x * xAxis + y * yAxis + z * zAxis.
+ *
+ * The axes are the images of the local unit vectors. They are
+ * not normalized: their lengths contain the scaling. With
+ * non-uniform scaling they may not be perpendicular.
+ *
+ * Supported are sections and section elements of wings,
+ * pylons, fuselages and ducts, as well as all components
+ * that are accepted by ::tiglComponentTransformPointToGlobal.
+ * The transformation of a duct assembly is not applied to
+ * the sections of its ducts. Objects without a transformation
+ * of their own, e.g. the aircraft model, return the global
+ * coordinate system.
+ *
+ * @param[in]  cpacsHandle  Handle for the CPACS configuration
+ * @param[in]  uid          UID of the object
+ * @param[out] originX      Global x-coordinate of the origin
+ * @param[out] originY      Global y-coordinate of the origin
+ * @param[out] originZ      Global z-coordinate of the origin
+ * @param[out] xAxisX       Global x-component of the local x-axis
+ * @param[out] xAxisY       Global y-component of the local x-axis
+ * @param[out] xAxisZ       Global z-component of the local x-axis
+ * @param[out] yAxisX       Global x-component of the local y-axis
+ * @param[out] yAxisY       Global y-component of the local y-axis
+ * @param[out] yAxisZ       Global z-component of the local y-axis
+ * @param[out] zAxisX       Global x-component of the local z-axis
+ * @param[out] zAxisY       Global y-component of the local z-axis
+ * @param[out] zAxisZ       Global z-component of the local z-axis
+ *
+ * @return
+ *   - TIGL_SUCCESS if no error occurred
+ *   - TIGL_NOT_FOUND if no configuration was found for the
+ *     given handle
+ *   - TIGL_UID_ERROR if the uid is unknown or the object is
+ *     not supported
+ *   - TIGL_NULL_POINTER if uid or an output argument is a
+ *     null pointer
+ *   - TIGL_ERROR if some other error occurred
+ */
+TIGL_COMMON_EXPORT TiglReturnCode tiglGetCoordinateSystemByUID(TiglCPACSConfigurationHandle cpacsHandle,
+                                                               const char* uid, double* originX, double* originY,
+                                                               double* originZ, double* xAxisX, double* xAxisY,
+                                                               double* xAxisZ, double* yAxisX, double* yAxisY,
+                                                               double* yAxisZ, double* zAxisX, double* zAxisY,
+                                                               double* zAxisZ);
+
+/**
 * @brief Translates an error code into a string
 *
 *
